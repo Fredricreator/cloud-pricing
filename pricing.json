@@ -1,0 +1,130 @@
+{
+  "regions": {
+    "primary": "northern-europe"
+  },
+
+  "aws": {
+    "region": "eu-north-1",
+
+    "compute": {
+      "general": [
+        { "instance": "m6i.large", "vcpu": 2, "ram": 8, "price_per_hour": 0.096 },
+        { "instance": "m6i.xlarge", "vcpu": 4, "ram": 16, "price_per_hour": 0.192 },
+        { "instance": "m6i.2xlarge", "vcpu": 8, "ram": 32, "price_per_hour": 0.384 }
+      ],
+      "memory": [
+        { "instance": "r6i.large", "vcpu": 2, "ram": 16, "price_per_hour": 0.126 },
+        { "instance": "r6i.xlarge", "vcpu": 4, "ram": 32, "price_per_hour": 0.252 }
+      ],
+      "compute": [
+        { "instance": "c6i.large", "vcpu": 2, "ram": 4, "price_per_hour": 0.085 },
+        { "instance": "c6i.xlarge", "vcpu": 4, "ram": 8, "price_per_hour": 0.17 }
+      ]
+    },
+
+    "storage": {
+      "block_gp": { "type": "gp3", "price_per_gb_month": 0.08 },
+      "block_high_perf": { "type": "io2", "price_per_gb_month": 0.125 },
+      "object_standard": { "type": "s3_standard", "price_per_gb_month": 0.023 },
+      "archive": { "type": "glacier", "price_per_gb_month": 0.004 }
+    },
+
+    "network": {
+      "egress_per_gb": 0.09,
+      "load_balancer_hour": 0.025,
+      "cdn_per_gb": 0.085
+    },
+
+    "managed_services": {
+      "managed_database_hour": 0.30,
+      "kubernetes_cluster_hour": 0.10
+    },
+
+    "software": {
+      "windows_license_uplift_percent": 40
+    }
+  },
+
+  "azure": {
+    "region": "swedencentral",
+
+    "compute": {
+      "general": [
+        { "instance": "D2 v5", "vcpu": 2, "ram": 8, "price_per_hour": 0.10 },
+        { "instance": "D4 v5", "vcpu": 4, "ram": 16, "price_per_hour": 0.20 },
+        { "instance": "D8 v5", "vcpu": 8, "ram": 32, "price_per_hour": 0.40 }
+      ],
+      "memory": [
+        { "instance": "E2 v5", "vcpu": 2, "ram": 16, "price_per_hour": 0.14 },
+        { "instance": "E4 v5", "vcpu": 4, "ram": 32, "price_per_hour": 0.28 }
+      ],
+      "compute": [
+        { "instance": "F2 v2", "vcpu": 2, "ram": 4, "price_per_hour": 0.09 },
+        { "instance": "F4 v2", "vcpu": 4, "ram": 8, "price_per_hour": 0.18 }
+      ]
+    },
+
+    "storage": {
+      "block_standard": { "type": "standard_ssd", "price_per_gb_month": 0.07 },
+      "block_premium": { "type": "premium_ssd", "price_per_gb_month": 0.12 },
+      "object_hot": { "type": "blob_hot", "price_per_gb_month": 0.021 },
+      "archive": { "type": "blob_archive", "price_per_gb_month": 0.002 }
+    },
+
+    "network": {
+      "egress_per_gb": 0.087,
+      "load_balancer_hour": 0.025,
+      "cdn_per_gb": 0.081
+    },
+
+    "managed_services": {
+      "managed_database_hour": 0.32,
+      "kubernetes_cluster_hour": 0.10
+    },
+
+    "software": {
+      "windows_license_uplift_percent": 35
+    }
+  },
+
+  "gcp": {
+    "region": "europe-north1",
+
+    "compute": {
+      "general": [
+        { "instance": "n2-standard-2", "vcpu": 2, "ram": 8, "price_per_hour": 0.095 },
+        { "instance": "n2-standard-4", "vcpu": 4, "ram": 16, "price_per_hour": 0.19 },
+        { "instance": "n2-standard-8", "vcpu": 8, "ram": 32, "price_per_hour": 0.38 }
+      ],
+      "memory": [
+        { "instance": "n2-highmem-2", "vcpu": 2, "ram": 16, "price_per_hour": 0.13 },
+        { "instance": "n2-highmem-4", "vcpu": 4, "ram": 32, "price_per_hour": 0.26 }
+      ],
+      "compute": [
+        { "instance": "c2-standard-4", "vcpu": 4, "ram": 8, "price_per_hour": 0.20 }
+      ]
+    },
+
+    "storage": {
+      "block_standard": { "type": "balanced_pd", "price_per_gb_month": 0.085 },
+      "block_high_perf": { "type": "ssd_pd", "price_per_gb_month": 0.17 },
+      "object_standard": { "type": "standard_storage", "price_per_gb_month": 0.020 },
+      "archive": { "type": "coldline", "price_per_gb_month": 0.004 }
+    },
+
+    "network": {
+      "egress_per_gb": 0.085,
+      "load_balancer_hour": 0.025,
+      "cdn_per_gb": 0.08
+    },
+
+    "managed_services": {
+      "managed_database_hour": 0.29,
+      "kubernetes_cluster_hour": 0.10
+    },
+
+    "software": {
+      "windows_license_uplift_percent": 38
+    }
+  }
+}

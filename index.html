@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Molnkostnad – jämför AWS, Azure och GCP</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Molnkostnad i Nordeuropa</h1>
+    <p class="lead">Beskriv din miljö och se vad den kostar per månad hos AWS, Azure och GCP.</p>
+  </header>
+
+  <main class="layout">
+    <form id="form" class="panel" autocomplete="off">
+      <fieldset>
+        <legend>Servrar</legend>
+        <label>Typ
+          <select name="category">
+            <option value="general">Allmän (balanserad)</option>
+            <option value="memory">Minnesoptimerad</option>
+            <option value="compute">Beräkningsoptimerad</option>
+          </select>
+        </label>
+        <div class="row">
+          <label>Minst vCPU <input type="number" name="vcpu" min="1" value="4"></label>
+          <label>Minst RAM (GB) <input type="number" name="ram" min="1" value="16"></label>
+        </div>
+        <div class="row">
+          <label>Antal servrar <input type="number" name="count" min="0" value="3"></label>
+          <label>Timmar/månad <input type="number" name="hours" min="0" max="744" value="730"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="windows"> Windows-licens</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Lagring (GB)</legend>
+        <div class="row">
+          <label>Disk, standard <input type="number" name="blockStd" min="0" value="500"></label>
+          <label>Disk, snabb <input type="number" name="blockFast" min="0" value="0"></label>
+        </div>
+        <div class="row">
+          <label>Objektlagring <input type="number" name="object" min="0" value="1000"></label>
+          <label>Arkiv <input type="number" name="archive" min="0" value="0"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Nätverk och tjänster</legend>
+        <div class="row">
+          <label>Utgående trafik (GB) <input type="number" name="egress" min="0" value="200"></label>
+          <label>CDN (GB) <input type="number" name="cdn" min="0" value="0"></label>
+        </div>
+        <div class="row">
+          <label>Lastbalanserare <input type="number" name="lb" min="0" value="1"></label>
+          <label>Hanterade databaser <input type="number" name="db" min="0" value="1"></label>
+        </div>
+        <label>Kubernetes-kluster <input type="number" name="k8s" min="0" value="0"></label>
+      </fieldset>
+    </form>
+
+    <section class="results" aria-live="polite">
+      <div id="cards" class="cards"></div>
+      <div class="panel">
+        <h2>Kostnad per del</h2>
+        <div class="table-wrap"><table id="breakdown"></table></div>
+        <p class="note" id="note"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Ungefärliga on-demand-priser från <code>pricing.json</code>. Valuta antas vara USD. Skatter, rabatter och reserverad kapacitet ingår inte.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

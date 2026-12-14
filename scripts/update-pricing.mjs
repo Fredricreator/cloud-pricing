@@ -1,0 +1,638 @@
+#!/usr/bin/env node
+// Updates pricing.json from the cloud providers' public price lists.
+//
+//   node scripts/update-pricing.mjs            # update pricing.json in place
+//   node scripts/update-pricing.mjs --dry-run  # print a summary, write nothing
+//
+// Optional environment variables:
+//   GCP_API_KEY         Google Cloud API key with the Cloud Billing API enabled.
+//                       Without it, the GCP section keeps its previous values.
+//   HETZNER_API_TOKEN   Read-only Hetzner Cloud API token. Without it, Hetzner is skipped.
+//
+// Requires Node.js 20 or newer. No npm packages.
+//
+// What is automated and what is not is recorded per provider in "sources".
+// Sections the script cannot fetch (network, managed services) are kept from the
+// previous pricing.json, so manual values are never lost.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline';
+import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = path.join(ROOT, 'pricing.json');
+const DRY_RUN = process.argv.includes('--dry-run');
+const HOURS_PER_YEAR = 8760;
+
+// ── What to fetch ────────────────────────────────────────────────────────────
+// Sizes from 2 to 32 vCPU in each family. The app picks the smallest one that
+// fits the user's vCPU and RAM requirement.
+
+const AWS = {
+  region: 'eu-north-1',
+  regionName: 'Stockholm',
+  families: {
+    general: ['m7i.large', 'm7i.xlarge', 'm7i.2xlarge', 'm7i.4xlarge', 'm7i.8xlarge'],
+    memory: ['r7i.large', 'r7i.xlarge', 'r7i.2xlarge', 'r7i.4xlarge', 'r7i.8xlarge'],
+    compute: ['c7i.large', 'c7i.xlarge', 'c7i.2xlarge', 'c7i.4xlarge', 'c7i.8xlarge'],
+  },
+};
+
+const AZURE = {
+  region: 'swedencentral',
+  regionName: 'Sweden Central',
+  families: {
+    general: ['Standard_D2s_v5', 'Standard_D4s_v5', 'Standard_D8s_v5', 'Standard_D16s_v5', 'Standard_D32s_v5'],
+    memory: ['Standard_E2s_v5', 'Standard_E4s_v5', 'Standard_E8s_v5', 'Standard_E16s_v5', 'Standard_E32s_v5'],
+    compute: ['Standard_F2s_v2', 'Standard_F4s_v2', 'Standard_F8s_v2', 'Standard_F16s_v2', 'Standard_F32s_v2'],
+  },
+};
+
+// GCP prices machine types as vCPU + RAM. Shapes are fixed by Google's naming.
+const GCP = {
+  region: 'europe-north1',
+  regionName: 'Finland',
+  families: {
+    general: { series: 'N2', shapes: [[2, 8], [4, 16], [8, 32], [16, 64], [32, 128]], prefix: 'n2-standard' },
+    memory: { series: 'N2', shapes: [[2, 16], [4, 32], [8, 64], [16, 128], [32, 256]], prefix: 'n2-highmem' },
+    compute: { series: 'N2', shapes: [[2, 2], [4, 4], [8, 8], [16, 16], [32, 32]], prefix: 'n2-highcpu' },
+  },
+};
+
+const SCALEWAY = {
+  zone: 'nl-ams-1',
+  regionName: 'Amsterdam',
+  families: {
+    general: ['POP2-2C-8G', 'POP2-4C-16G', 'POP2-8C-32G', 'POP2-16C-64G', 'POP2-32C-128G'],
+    memory: ['POP2-HM-2C-16G', 'POP2-HM-4C-32G', 'POP2-HM-8C-64G', 'POP2-HM-16C-128G', 'POP2-HM-32C-256G'],
+    compute: ['POP2-HC-2C-4G', 'POP2-HC-4C-8G', 'POP2-HC-8C-16G', 'POP2-HC-16C-32G', 'POP2-HC-32C-64G'],
+  },
+};
+
+const OVH = {
+  subsidiary: 'IE',
+  regionName: 'EU (Gravelines, Frankfurt, Warsaw and more)',
+  families: {
+    general: ['b3-8', 'b3-16', 'b3-32', 'b3-64', 'b3-128'],
+    memory: ['r3-16', 'r3-32', 'r3-64', 'r3-128', 'r3-256'],
+    compute: ['c3-4', 'c3-8', 'c3-16', 'c3-32', 'c3-64'],
+  },
+};
+
+const HETZNER = {
+  location: 'hel1',
+  regionName: 'Helsinki',
+  families: {
+    // Dedicated vCPU (CCX) is the closest match to hyperscaler VMs.
+    general: ['ccx13', 'ccx23', 'ccx33', 'ccx43', 'ccx53'],
+    memory: [],
+    compute: [],
+  },
+};
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+const log = (...a) => console.log(...a);
+const round = (n, d = 6) => (n == null || Number.isNaN(n) ? null : Math.round(n * 10 ** d) / 10 ** d);
+
+async function getJson(url, init) {
+  const res = await fetch(url, init);
+  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+  return res.json();
+}
+
+/** Split one CSV line, honouring double quotes. */
+function parseCsvLine(line) {
+  const out = [];
+  let cur = '';
+  let q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) {
+      if (c === '"') {
+        if (line[i + 1] === '"') {
+          cur += '"';
+          i++;
+        } else q = false;
+      } else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') {
+      out.push(cur);
+      cur = '';
+    } else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
+/** Stream an AWS bulk price-list CSV and call onRow(row) for each data row (row is keyed by column name). */
+async function streamAwsCsv(url, onRow) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
+  const rl = readline.createInterface({ input: Readable.fromWeb(res.body), crlfDelay: Infinity });
+  let header = null;
+  let n = 0;
+  for await (const line of rl) {
+    if (!header) {
+      if (line.startsWith('"SKU"')) header = parseCsvLine(line);
+      continue;
+    }
+    const cells = parseCsvLine(line);
+    const row = {};
+    for (let i = 0; i < header.length; i++) row[header[i]] = cells[i];
+    onRow(row);
+    n++;
+  }
+  return n;
+}
+
+function emptyFamilies() {
+  return { general: [], memory: [], compute: [] };
+}
+
+function windowsUpliftPercent(families) {
+  const ratios = Object.values(families)
+    .flat()
+    .filter((i) => i.windows_price_per_hour && i.price_per_hour)
+    .map((i) => i.windows_price_per_hour / i.price_per_hour - 1);
+  if (!ratios.length) return null;
+  return Math.round((ratios.reduce((a, b) => a + b, 0) / ratios.length) * 100);
+}
+
+// ── ECB exchange rates (EUR base) ───────────────────────────────────────────
+
+async function fetchEcbRates() {
+  const res = await fetch('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml');
+  if (!res.ok) throw new Error(`ECB -> HTTP ${res.status}`);
+  const xml = await res.text();
+  const date = xml.match(/time=['"](\d{4}-\d{2}-\d{2})['"]/)?.[1];
+  const eur = {};
+  for (const m of xml.matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([\d.]+)['"]/g)) eur[m[1]] = Number(m[2]);
+  if (!eur.USD) throw new Error('ECB: no USD rate');
+  // Convert to "1 USD = x <currency>", which is what the app uses.
+  const perUsd = { USD: 1, EUR: round(1 / eur.USD, 6) };
+  for (const [c, r] of Object.entries(eur)) if (c !== 'USD') perUsd[c] = round(r / eur.USD, 6);
+  return { date, perUsd };
+}
+
+// ── AWS ─────────────────────────────────────────────────────────────────────
+
+async function fetchAws() {
+  const wanted = new Map();
+  for (const [fam, list] of Object.entries(AWS.families)) for (const t of list) wanted.set(t, fam);
+  const inst = {};
+  const storage = {};
+  const base = `https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws`;
+
+  const rows = await streamAwsCsv(`${base}/AmazonEC2/current/${AWS.region}/index.csv`, (r) => {
+    if (r['Product Family'] === 'Compute Instance') {
+      const type = r['Instance Type'];
+      if (!wanted.has(type)) return;
+      if (r.Tenancy !== 'Shared' || r.CapacityStatus !== 'Used' || r['Pre Installed S/W'] !== 'NA') return;
+      const os = r['Operating System'];
+      if (os !== 'Linux' && os !== 'Windows') return;
+      if (os === 'Linux' && r['License Model'] !== 'No License required') return;
+      if (os === 'Windows' && r['License Model'] !== 'No License required' && r['License Model'] !== 'License Included') return;
+      if (r.Unit !== 'Hrs') return;
+      const price = Number(r.PricePerUnit);
+      const e = (inst[type] ??= {
+        instance: type,
+        vcpu: Number(r.vCPU),
+        ram: Number(String(r.Memory).replace(/[^\d.]/g, '')),
+      });
+      if (r.TermType === 'OnDemand') {
+        if (os === 'Linux') e.price_per_hour = price;
+        else e.windows_price_per_hour = price;
+      } else if (
+        r.TermType === 'Reserved' &&
+        os === 'Linux' &&
+        r.PurchaseOption === 'No Upfront' &&
+        r.OfferingClass === 'standard'
+      ) {
+        if (r.LeaseContractLength === '1yr') e.reserved_1yr_per_hour = price;
+        if (r.LeaseContractLength === '3yr') e.reserved_3yr_per_hour = price;
+      }
+    } else if (r['Product Family'] === 'Storage' && r.TermType === 'OnDemand') {
+      const api = r['Volume API Name'];
+      const desc = r.PriceDescription || '';
+      if ((api === 'gp3' || api === 'io2') && !/multi-az/i.test(desc) && /GB-?Mo/i.test(r.Unit)) {
+        storage[api] = Number(r.PricePerUnit);
+      }
+    }
+  });
+  log(`  AWS EC2: ${rows} rows read`);
+
+  let s3Standard = null;
+  let glacier = null;
+  await streamAwsCsv(`${base}/AmazonS3/current/${AWS.region}/index.csv`, (r) => {
+    if (r.TermType !== 'OnDemand' || !/GB-?Mo/i.test(r.Unit) || /prorated/i.test(r.PriceDescription)) return;
+    if (r['Volume Type'] === 'Standard' && Number(r.StartingRange) === 0) s3Standard = Number(r.PricePerUnit);
+    if (r['Volume Type'] === 'Amazon Glacier') glacier = Number(r.PricePerUnit);
+  });
+
+  const families = emptyFamilies();
+  for (const [type, fam] of wanted) {
+    const e = inst[type];
+    if (e?.price_per_hour) families[fam].push({ ...e, spot_per_hour: null });
+    else log(`  AWS: no on-demand Linux price for ${type}, skipped`);
+  }
+  return {
+    families,
+    storage: {
+      block_gp: storage.gp3 && { type: 'gp3', price_per_gb_month: storage.gp3 },
+      block_high_perf: storage.io2 && { type: 'io2', price_per_gb_month: storage.io2 },
+      object_standard: s3Standard && { type: 's3_standard', price_per_gb_month: s3Standard },
+      archive: glacier && { type: 's3_glacier_flexible_retrieval', price_per_gb_month: glacier },
+    },
+  };
+}
+
+// ── Azure ───────────────────────────────────────────────────────────────────
+
+async function azureQuery(filter) {
+  let url = `https://prices.azure.com/api/retail/prices?$filter=${encodeURIComponent(filter)}`;
+  const items = [];
+  while (url) {
+    const page = await getJson(url);
+    items.push(...page.Items);
+    url = page.NextPageLink;
+  }
+  return items;
+}
+
+/** vCPU and RAM for the Azure sizes we use, from Microsoft's published specs. */
+function azureShape(sku) {
+  const m = sku.match(/^Standard_([DEF])(\d+)s_v(\d)$/);
+  if (!m) return null;
+  const vcpu = Number(m[2]);
+  const ramPerVcpu = { D: 4, E: 8, F: 2 }[m[1]];
+  return { vcpu, ram: vcpu * ramPerVcpu };
+}
+
+async function fetchAzure() {
+  const families = emptyFamilies();
+  for (const [fam, skus] of Object.entries(AZURE.families)) {
+    for (const sku of skus) {
+      const items = await azureQuery(
+        `serviceName eq 'Virtual Machines' and armRegionName eq '${AZURE.region}' and armSkuName eq '${sku}'`,
+      );
+      const plain = items.filter((i) => !/Spot|Low Priority/.test(i.skuName) && i.unitOfMeasure === '1 Hour');
+      const linux = plain.find((i) => i.type === 'Consumption' && !/Windows/.test(i.productName));
+      const windows = plain.find((i) => i.type === 'Consumption' && /Windows/.test(i.productName));
+      const spot = items.find((i) => i.type === 'Consumption' && /Spot/.test(i.skuName) && !/Windows/.test(i.productName));
+      const reservation = (term, years) => {
+        const r = items.find((i) => i.type === 'Reservation' && i.reservationTerm === term);
+        return r ? r.retailPrice / (HOURS_PER_YEAR * years) : null;
+      };
+      const shape = azureShape(sku);
+      if (!linux || !shape) {
+        log(`  Azure: no Linux price for ${sku}, skipped`);
+        continue;
+      }
+      families[fam].push({
+        instance: sku.replace('Standard_', '').replace(/(\d+)s_v(\d)/, '$1s v$2'),
+        vcpu: shape.vcpu,
+        ram: shape.ram,
+        price_per_hour: linux.retailPrice,
+        windows_price_per_hour: windows?.retailPrice ?? null,
+        reserved_1yr_per_hour: round(reservation('1 Year', 1)),
+        reserved_3yr_per_hour: round(reservation('3 Years', 3)),
+        spot_per_hour: spot?.retailPrice ?? null,
+      });
+    }
+  }
+
+  const storageItem = async (filter, pick) => {
+    const items = (await azureQuery(`serviceName eq 'Storage' and armRegionName eq '${AZURE.region}' and ${filter}`)).filter(
+      (i) => i.type === 'Consumption',
+    );
+    return pick(items);
+  };
+  // Managed disks are sold in fixed sizes; E30/P30 are 1 TiB, so price / 1024 = per GB.
+  const e30 = await storageItem(`skuName eq 'E30 LRS'`, (it) => it.find((i) => i.meterName === 'E30 LRS Disk'));
+  const p30 = await storageItem(`skuName eq 'P30 LRS'`, (it) => it.find((i) => i.meterName === 'P30 LRS Disk'));
+  const hot = await storageItem(`skuName eq 'Hot LRS' and meterName eq 'Hot LRS Data Stored'`, (it) =>
+    it.find((i) => i.productName === 'Blob Storage' && i.tierMinimumUnits === 0),
+  );
+  const archive = await storageItem(`skuName eq 'Archive LRS' and meterName eq 'Archive LRS Data Stored'`, (it) =>
+    it.find((i) => i.productName === 'Blob Storage' && i.tierMinimumUnits === 0),
+  );
+
+  return {
+    families,
+    storage: {
+      block_standard: e30 && { type: 'standard_ssd', price_per_gb_month: round(e30.retailPrice / 1024) },
+      block_premium: p30 && { type: 'premium_ssd', price_per_gb_month: round(p30.retailPrice / 1024) },
+      object_hot: hot && { type: 'blob_hot', price_per_gb_month: hot.retailPrice },
+      archive: archive && { type: 'blob_archive', price_per_gb_month: archive.retailPrice },
+    },
+  };
+}
+
+// ── Google Cloud (needs GCP_API_KEY) ────────────────────────────────────────
+
+const GCP_COMPUTE_SERVICE = '6F81-5844-456A';
+
+async function fetchGcp(apiKey) {
+  const skus = [];
+  let pageToken = '';
+  do {
+    const page = await getJson(
+      `https://cloudbilling.googleapis.com/v1/services/${GCP_COMPUTE_SERVICE}/skus?key=${apiKey}&currencyCode=USD&pageSize=5000${
+        pageToken ? `&pageToken=${pageToken}` : ''
+      }`,
+    );
+    skus.push(...(page.skus || []));
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+
+  const inRegion = skus.filter((s) => s.serviceRegions?.includes(GCP.region));
+  const unitPrice = (sku) => {
+    const tiers = sku.pricingInfo?.[0]?.pricingExpression?.tieredRates || [];
+    const t = tiers[tiers.length - 1];
+    return t ? Number(t.unitPrice.units || 0) + (t.unitPrice.nanos || 0) / 1e9 : null;
+  };
+  const find = (re) => {
+    const s = inRegion.find((x) => re.test(x.description));
+    return s ? unitPrice(s) : null;
+  };
+
+  const families = emptyFamilies();
+  for (const [fam, cfg] of Object.entries(GCP.families)) {
+    const s = cfg.series;
+    const core = find(new RegExp(`^${s} Instance Core running in`, 'i'));
+    const ram = find(new RegExp(`^${s} Instance Ram running in`, 'i'));
+    const c1 = find(new RegExp(`^Commitment v1: ${s} Cpu in .* for 1 Year`, 'i'));
+    const r1 = find(new RegExp(`^Commitment v1: ${s} Ram in .* for 1 Year`, 'i'));
+    const c3 = find(new RegExp(`^Commitment v1: ${s} Cpu in .* for 3 Year`, 'i'));
+    const r3 = find(new RegExp(`^Commitment v1: ${s} Ram in .* for 3 Year`, 'i'));
+    const sc = find(new RegExp(`^Spot Preemptible ${s} Instance Core running in`, 'i'));
+    const sr = find(new RegExp(`^Spot Preemptible ${s} Instance Ram running in`, 'i'));
+    if (core == null || ram == null) throw new Error(`GCP: no ${s} core/RAM price in ${GCP.region}`);
+    for (const [vcpu, gb] of cfg.shapes) {
+      const price = (c, r) => (c == null || r == null ? null : round(vcpu * c + gb * r));
+      families[fam].push({
+        instance: `${cfg.prefix}-${vcpu}`,
+        vcpu,
+        ram: gb,
+        price_per_hour: price(core, ram),
+        windows_price_per_hour: null, // Windows is licensed per core on GCP, see software
+        reserved_1yr_per_hour: price(c1, r1),
+        reserved_3yr_per_hour: price(c3, r3),
+        spot_per_hour: price(sc, sr),
+      });
+    }
+  }
+
+  // Windows Server licence per core-hour (global SKU).
+  const winSku = skus.find((x) => /Licensing Fee for Windows Server 20\d\d Datacenter Edition \(CPU cost\)/i.test(x.description));
+  const winPerCore = winSku ? unitPrice(winSku) : null;
+  if (winPerCore) {
+    for (const list of Object.values(families))
+      for (const i of list) i.windows_price_per_hour = round(i.price_per_hour + winPerCore * i.vcpu);
+  }
+
+  const pd = (re) => find(re);
+  return {
+    families,
+    storage: {
+      block_standard: { type: 'balanced_pd', price_per_gb_month: pd(/^Balanced PD Capacity in/i) },
+      block_high_perf: { type: 'ssd_pd', price_per_gb_month: pd(/^SSD backed PD Capacity in/i) },
+    },
+  };
+}
+
+// ── Scaleway ────────────────────────────────────────────────────────────────
+
+async function fetchScaleway(eurToUsd) {
+  const j = await getJson(
+    'https://api.scaleway.com/product-catalog/v2alpha1/public-catalog/products?product_types=instance&page_size=1000',
+  );
+  const families = emptyFamilies();
+  for (const [fam, names] of Object.entries(SCALEWAY.families)) {
+    for (const name of names) {
+      const p = j.products.find((x) => x.product === name && x.locality?.zone === SCALEWAY.zone);
+      if (!p) {
+        log(`  Scaleway: ${name} not found in ${SCALEWAY.zone}`);
+        continue;
+      }
+      const rp = p.price.retail_price;
+      const eur = Number(rp.units || 0) + (rp.nanos || 0) / 1e9;
+      families[fam].push({
+        instance: name,
+        vcpu: p.properties.hardware.cpu.virtual.count,
+        ram: Math.round(p.properties.hardware.ram.size / 2 ** 30),
+        price_per_hour: round(eur * eurToUsd),
+        price_per_hour_eur: eur,
+        windows_price_per_hour: null,
+        reserved_1yr_per_hour: null,
+        reserved_3yr_per_hour: null,
+        spot_per_hour: null,
+      });
+    }
+  }
+  return { families };
+}
+
+// ── OVHcloud ────────────────────────────────────────────────────────────────
+
+async function fetchOvh(eurToUsd) {
+  const j = await getJson(`https://eu.api.ovh.com/v1/order/catalog/public/cloud?ovhSubsidiary=${OVH.subsidiary}`);
+  if (j.locale?.currencyCode !== 'EUR') throw new Error(`OVH: unexpected currency ${j.locale?.currencyCode}`);
+  const families = emptyFamilies();
+  for (const [fam, names] of Object.entries(OVH.families)) {
+    for (const name of names) {
+      const a = j.addons.find((x) => x.planCode === `${name}.consumption`);
+      const hourly = a?.pricings?.find((x) => x.intervalUnit === 'hour');
+      if (!a || !hourly) {
+        log(`  OVH: ${name} not found`);
+        continue;
+      }
+      // Prices are in 1/100 000 000 of a euro, excluding VAT (VAT is listed separately as "tax").
+      const eur = round(hourly.price / 1e8);
+      families[fam].push({
+        instance: name,
+        vcpu: a.blobs.technical.cpu.cores,
+        ram: a.blobs.technical.memory.size,
+        price_per_hour: round(eur * eurToUsd),
+        price_per_hour_eur: eur,
+        windows_price_per_hour: null,
+        reserved_1yr_per_hour: null,
+        reserved_3yr_per_hour: null,
+        spot_per_hour: null,
+      });
+    }
+  }
+  return { families };
+}
+
+// ── Hetzner (needs HETZNER_API_TOKEN) ───────────────────────────────────────
+
+async function fetchHetzner(token, eurToUsd) {
+  const j = await getJson('https://api.hetzner.cloud/v1/server_types?per_page=50', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const families = emptyFamilies();
+  for (const [fam, names] of Object.entries(HETZNER.families)) {
+    for (const name of names) {
+      const t = j.server_types.find((x) => x.name === name);
+      const loc = t?.prices.find((p) => p.location === HETZNER.location);
+      if (!t || !loc) {
+        log(`  Hetzner: ${name} not available in ${HETZNER.location}`);
+        continue;
+      }
+      const eur = Number(loc.price_hourly.net);
+      families[fam].push({
+        instance: name,
+        vcpu: t.cores,
+        ram: t.memory,
+        price_per_hour: round(eur * eurToUsd),
+        price_per_hour_eur: eur,
+        windows_price_per_hour: null,
+        reserved_1yr_per_hour: null,
+        reserved_3yr_per_hour: null,
+        spot_per_hour: null,
+      });
+    }
+  }
+  return { families };
+}
+
+// ── Assemble ────────────────────────────────────────────────────────────────
+
+function mergeStorage(prev = {}, fresh = {}) {
+  const out = { ...prev };
+  for (const [k, v] of Object.entries(fresh)) if (v && v.price_per_gb_month != null) out[k] = v;
+  return out;
+}
+
+async function main() {
+  const prev = JSON.parse(fs.readFileSync(OUT, 'utf8'));
+  const now = new Date().toISOString();
+  const sources = {};
+  const next = {
+    schema_version: 2,
+    generated_at: now,
+    currency: 'USD',
+    notes:
+      'Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). network, managed_services and fields marked manual are maintained by hand.',
+    regions: prev.regions ?? { primary: 'northern-europe' },
+  };
+
+  log('Fetching ECB exchange rates…');
+  const fx = await fetchEcbRates();
+  next.exchange_rates = { source: 'ECB euro foreign exchange reference rates', date: fx.date, per_usd: fx.perUsd };
+  const eurToUsd = 1 / fx.perUsd.EUR;
+
+  const run = async (key, label, fn, extra) => {
+    log(`Fetching ${label}…`);
+    try {
+      const data = await fn();
+      const p = prev[key] || {};
+      next[key] = {
+        name: label,
+        region: extra.region,
+        region_name: extra.regionName,
+        compute: data.families,
+        storage: mergeStorage(p.storage, data.storage),
+        network: p.network ?? null,
+        managed_services: p.managed_services ?? null,
+        software: {
+          ...(p.software || {}),
+          ...(windowsUpliftPercent(data.families) != null
+            ? { windows_license_uplift_percent: windowsUpliftPercent(data.families) }
+            : {}),
+        },
+      };
+      sources[key] = { compute: 'automated', storage: data.storage ? 'automated' : 'n/a', updated_at: now, url: extra.url };
+      const count = Object.values(data.families).flat().length;
+      log(`  ${label}: ${count} instance types`);
+    } catch (e) {
+      log(`  ${label}: FAILED (${e.message}). Keeping previous values.`);
+      if (prev[key]) next[key] = prev[key];
+      sources[key] = { ...(prev.sources?.[key] || {}), compute: prev[key] ? 'previous' : 'missing', error: e.message };
+    }
+  };
+
+  await run('aws', 'AWS', fetchAws, {
+    region: AWS.region,
+    regionName: AWS.regionName,
+    url: 'https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/using-the-aws-price-list-bulk-api.html',
+  });
+  await run('azure', 'Azure', fetchAzure, {
+    region: AZURE.region,
+    regionName: AZURE.regionName,
+    url: 'https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices',
+  });
+  if (process.env.GCP_API_KEY) {
+    await run('gcp', 'Google Cloud', () => fetchGcp(process.env.GCP_API_KEY), {
+      region: GCP.region,
+      regionName: GCP.regionName,
+      url: 'https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list',
+    });
+  } else {
+    log('Google Cloud: GCP_API_KEY not set, keeping previous values.');
+    next.gcp = { name: 'Google Cloud', region: GCP.region, region_name: GCP.regionName, ...prev.gcp };
+    sources.gcp = { ...(prev.sources?.gcp || {}), compute: prev.sources?.gcp?.compute === 'automated' ? 'previous' : 'manual' };
+  }
+
+  // European providers: compute only, converted from EUR.
+  next.european = { ...(prev.european || {}) };
+  const runEu = async (key, label, fn, extra) => {
+    log(`Fetching ${label}…`);
+    try {
+      const { families } = await fn();
+      next.european[key] = { name: label, region: extra.region, region_name: extra.regionName, compute: families };
+      sources[key] = { compute: 'automated', updated_at: now, url: extra.url, original_currency: 'EUR' };
+      log(`  ${label}: ${Object.values(families).flat().length} instance types`);
+    } catch (e) {
+      log(`  ${label}: FAILED (${e.message}). Keeping previous values.`);
+      sources[key] = { ...(prev.sources?.[key] || {}), compute: next.european[key] ? 'previous' : 'missing', error: e.message };
+    }
+  };
+  await runEu('scaleway', 'Scaleway', () => fetchScaleway(eurToUsd), {
+    region: SCALEWAY.zone,
+    regionName: SCALEWAY.regionName,
+    url: 'https://www.scaleway.com/en/pricing/',
+  });
+  await runEu('ovhcloud', 'OVHcloud', () => fetchOvh(eurToUsd), {
+    region: 'eu',
+    regionName: OVH.regionName,
+    url: 'https://www.ovhcloud.com/en-ie/public-cloud/prices/',
+  });
+  if (process.env.HETZNER_API_TOKEN) {
+    await runEu('hetzner', 'Hetzner', () => fetchHetzner(process.env.HETZNER_API_TOKEN, eurToUsd), {
+      region: HETZNER.location,
+      regionName: HETZNER.regionName,
+      url: 'https://www.hetzner.com/cloud/',
+    });
+  } else {
+    log('Hetzner: HETZNER_API_TOKEN not set, skipped.');
+  }
+
+  next.sources = sources;
+
+  // Fail loudly if a hyperscaler lost its compute data: the app depends on it.
+  for (const k of ['aws', 'azure', 'gcp']) {
+    if (!next[k]?.compute?.general?.length) throw new Error(`${k} has no general-purpose instances; not writing pricing.json`);
+  }
+
+  const json = JSON.stringify(next, null, 2) + '\n';
+  if (DRY_RUN) {
+    log('\n--dry-run: not writing. Summary:');
+    for (const k of ['aws', 'azure', 'gcp']) {
+      const g = next[k].compute.general.map((i) => `${i.instance}=${i.price_per_hour}`).join(', ');
+      log(`  ${k}: ${g}`);
+    }
+    return;
+  }
+  fs.writeFileSync(OUT, json);
+  log(`\nWrote ${path.relative(process.cwd(), OUT)}`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

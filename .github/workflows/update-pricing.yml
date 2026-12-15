@@ -1,0 +1,49 @@
+name: Uppdatera priser
+
+on:
+  schedule:
+    # Varje måndag kl. 05:00 UTC
+    - cron: '0 5 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-pricing
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Hämta priser
+        env:
+          GCP_API_KEY: ${{ secrets.GCP_API_KEY }}
+          HETZNER_API_TOKEN: ${{ secrets.HETZNER_API_TOKEN }}
+        run: node scripts/update-pricing.mjs
+
+      - name: Kontrollera att pricing.json är giltig
+        run: node -e "const j=require('./pricing.json'); for (const k of ['aws','azure','gcp']) if (!j[k].compute.general.length) throw new Error(k)"
+
+      # Committa bara om något pris har ändrats. Tidsstämplarna ändras vid varje
+      # körning, så jämför filen utan dem.
+      - name: Committa om priserna har ändrats
+        run: |
+          strip() { node -e "const j=JSON.parse(require('fs').readFileSync(0,'utf8')); delete j.generated_at; delete j.exchange_rates?.date; for (const s of Object.values(j.sources||{})) delete s.updated_at; console.log(JSON.stringify(j))"; }
+          if git show HEAD:pricing.json | strip > /tmp/old.json && strip < pricing.json > /tmp/new.json && cmp -s /tmp/old.json /tmp/new.json; then
+            echo "Inga prisändringar."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pricing.json
+          git commit -m "Uppdatera priser $(date -u +%Y-%m-%d)"
+          git push

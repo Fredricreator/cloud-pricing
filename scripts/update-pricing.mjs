@@ -27,16 +27,20 @@ const DRY_RUN = process.argv.includes('--dry-run');
 const HOURS_PER_YEAR = 8760;
 
 // ── What to fetch ────────────────────────────────────────────────────────────
-// Sizes from 2 to 32 vCPU in each family. The app picks the smallest one that
-// fits the user's vCPU and RAM requirement.
+// Sizes from 2 to 32 vCPU in each family. The app picks the cheapest ones that
+// cover the user's vCPU and RAM requirement. New series are added last in each
+// family. All are x86: Arm servers cost less but need software built for Arm.
 
 const AWS = {
   region: 'eu-north-1',
   regionName: 'Stockholm',
   families: {
-    general: ['m7i.large', 'm7i.xlarge', 'm7i.2xlarge', 'm7i.4xlarge', 'm7i.8xlarge'],
-    memory: ['r7i.large', 'r7i.xlarge', 'r7i.2xlarge', 'r7i.4xlarge', 'r7i.8xlarge'],
-    compute: ['c7i.large', 'c7i.xlarge', 'c7i.2xlarge', 'c7i.4xlarge', 'c7i.8xlarge'],
+    general: ['m7i.large', 'm7i.xlarge', 'm7i.2xlarge', 'm7i.4xlarge', 'm7i.8xlarge',
+      'm7i-flex.large', 'm7i-flex.xlarge', 'm7i-flex.2xlarge', 'm7i-flex.4xlarge', 'm7i-flex.8xlarge'],
+    memory: ['r7i.large', 'r7i.xlarge', 'r7i.2xlarge', 'r7i.4xlarge', 'r7i.8xlarge',
+      'r6i.large', 'r6i.xlarge', 'r6i.2xlarge', 'r6i.4xlarge', 'r6i.8xlarge'],
+    compute: ['c7i.large', 'c7i.xlarge', 'c7i.2xlarge', 'c7i.4xlarge', 'c7i.8xlarge',
+      'c7i-flex.large', 'c7i-flex.xlarge', 'c7i-flex.2xlarge', 'c7i-flex.4xlarge', 'c7i-flex.8xlarge'],
   },
 };
 
@@ -44,9 +48,12 @@ const AZURE = {
   region: 'swedencentral',
   regionName: 'Sweden Central',
   families: {
-    general: ['Standard_D2s_v5', 'Standard_D4s_v5', 'Standard_D8s_v5', 'Standard_D16s_v5', 'Standard_D32s_v5'],
-    memory: ['Standard_E2s_v5', 'Standard_E4s_v5', 'Standard_E8s_v5', 'Standard_E16s_v5', 'Standard_E32s_v5'],
-    compute: ['Standard_F2s_v2', 'Standard_F4s_v2', 'Standard_F8s_v2', 'Standard_F16s_v2', 'Standard_F32s_v2'],
+    general: ['Standard_D2s_v5', 'Standard_D4s_v5', 'Standard_D8s_v5', 'Standard_D16s_v5', 'Standard_D32s_v5',
+      'Standard_D2as_v6', 'Standard_D4as_v6', 'Standard_D8as_v6', 'Standard_D16as_v6', 'Standard_D32as_v6'],
+    memory: ['Standard_E2s_v5', 'Standard_E4s_v5', 'Standard_E8s_v5', 'Standard_E16s_v5', 'Standard_E32s_v5',
+      'Standard_E2as_v6', 'Standard_E4as_v6', 'Standard_E8as_v6', 'Standard_E16as_v6', 'Standard_E32as_v6'],
+    compute: ['Standard_F2s_v2', 'Standard_F4s_v2', 'Standard_F8s_v2', 'Standard_F16s_v2', 'Standard_F32s_v2',
+      'Standard_D2als_v6', 'Standard_D4als_v6', 'Standard_D8als_v6', 'Standard_D16als_v6', 'Standard_D32als_v6'],
   },
 };
 
@@ -55,10 +62,16 @@ const GCP = {
   region: 'europe-north1',
   regionName: 'Finland',
   families: {
-    general: { series: 'N2', shapes: [[2, 8], [4, 16], [8, 32], [16, 64], [32, 128]], prefix: 'n2-standard' },
-    memory: { series: 'N2', shapes: [[2, 16], [4, 32], [8, 64], [16, 128], [32, 256]], prefix: 'n2-highmem' },
-    compute: { series: 'N2', shapes: [[2, 2], [4, 4], [8, 8], [16, 16], [32, 32]], prefix: 'n2-highcpu' },
+    general: { shapes: [[2, 8], [4, 16], [8, 32], [16, 64], [32, 128]], type: 'standard' },
+    memory: { shapes: [[2, 16], [4, 32], [8, 64], [16, 128], [32, 256]], type: 'highmem' },
+    compute: { shapes: [[2, 2], [4, 4], [8, 8], [16, 16], [32, 32]], type: 'highcpu' },
   },
+  // `sku` is the name Google uses in its price list. Optional series are skipped,
+  // with a log line, if the region has no price for them.
+  series: [
+    { prefix: 'n2', sku: 'N2' },
+    { prefix: 'n2d', sku: 'N2D AMD', optional: true },
+  ],
 };
 
 const SCALEWAY = {
@@ -264,10 +277,11 @@ async function azureQuery(filter) {
 
 /** vCPU and RAM for the Azure sizes we use, from Microsoft's published specs. */
 function azureShape(sku) {
-  const m = sku.match(/^Standard_([DEF])(\d+)s_v(\d)$/);
+  // "a" = AMD, "l" = low memory (2 GB per vCPU)
+  const m = sku.match(/^Standard_([DEF])(\d+)a?(l?)s_v(\d)$/);
   if (!m) return null;
   const vcpu = Number(m[2]);
-  const ramPerVcpu = { D: 4, E: 8, F: 2 }[m[1]];
+  const ramPerVcpu = m[3] ? 2 : { D: 4, E: 8, F: 2 }[m[1]];
   return { vcpu, ram: vcpu * ramPerVcpu };
 }
 
@@ -292,7 +306,7 @@ async function fetchAzure() {
         continue;
       }
       families[fam].push({
-        instance: sku.replace('Standard_', '').replace(/(\d+)s_v(\d)/, '$1s v$2'),
+        instance: sku.replace('Standard_', '').replace(/(\d+)(a?l?s)_v(\d)/, '$1$2 v$3'),
         vcpu: shape.vcpu,
         ram: shape.ram,
         price_per_hour: linux.retailPrice,
@@ -360,8 +374,7 @@ async function fetchGcp(apiKey) {
   };
 
   const families = emptyFamilies();
-  for (const [fam, cfg] of Object.entries(GCP.families)) {
-    const s = cfg.series;
+  for (const { prefix, sku: s, optional } of GCP.series) {
     const core = find(new RegExp(`^${s} Instance Core running in`, 'i'));
     const ram = find(new RegExp(`^${s} Instance Ram running in`, 'i'));
     const c1 = find(new RegExp(`^Commitment v1: ${s} Cpu in .* for 1 Year`, 'i'));
@@ -370,11 +383,15 @@ async function fetchGcp(apiKey) {
     const r3 = find(new RegExp(`^Commitment v1: ${s} Ram in .* for 3 Year`, 'i'));
     const sc = find(new RegExp(`^Spot Preemptible ${s} Instance Core running in`, 'i'));
     const sr = find(new RegExp(`^Spot Preemptible ${s} Instance Ram running in`, 'i'));
-    if (core == null || ram == null) throw new Error(`GCP: no ${s} core/RAM price in ${GCP.region}`);
-    for (const [vcpu, gb] of cfg.shapes) {
+    if (core == null || ram == null) {
+      if (!optional) throw new Error(`GCP: no ${s} core/RAM price in ${GCP.region}`);
+      log(`  GCP: no ${s} core/RAM price in ${GCP.region}, skipped`);
+      continue;
+    }
+    for (const [fam, cfg] of Object.entries(GCP.families)) for (const [vcpu, gb] of cfg.shapes) {
       const price = (c, r) => (c == null || r == null ? null : round(vcpu * c + gb * r));
       families[fam].push({
-        instance: `${cfg.prefix}-${vcpu}`,
+        instance: `${prefix}-${cfg.type}-${vcpu}`,
         vcpu,
         ram: gb,
         price_per_hour: price(core, ram),

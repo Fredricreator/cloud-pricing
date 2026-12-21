@@ -233,6 +233,12 @@ async function fetchAws() {
       if ((api === 'gp3' || api === 'io2') && !/multi-az/i.test(desc) && /GB-?Mo/i.test(r.Unit)) {
         storage[api] = Number(r.PricePerUnit);
       }
+    } else if (r['Product Family'] === 'Storage Snapshot' && r.TermType === 'OnDemand' && /GB-?Mo/i.test(r.Unit)) {
+      // EBS snapshots are what AWS Backup stores for EC2 and EBS.
+      const usage = r.usageType || r['usageType'] || '';
+      const desc = r.PriceDescription || '';
+      if (/SnapshotArchiveStorage/i.test(usage) || /archive/i.test(desc)) storage.snapshotArchive ??= Number(r.PricePerUnit);
+      else if (/SnapshotUsage$/i.test(usage) || /^\$?[\d.]+ per GB-month of snapshot data stored/i.test(desc)) storage.snapshot ??= Number(r.PricePerUnit);
     }
   });
   log(`  AWS EC2: ${rows} rows read`);
@@ -243,6 +249,17 @@ async function fetchAws() {
     if (r.TermType !== 'OnDemand' || !/GB-?Mo/i.test(r.Unit) || /prorated/i.test(r.PriceDescription)) return;
     if (r['Volume Type'] === 'Standard' && Number(r.StartingRange) === 0) s3Standard = Number(r.PricePerUnit);
     if (r['Volume Type'] === 'Amazon Glacier') glacier = Number(r.PricePerUnit);
+  });
+
+  // EFS: Standard for data in use, Infrequent Access for the rest (lifecycle management).
+  let efsStandard = null;
+  let efsIa = null;
+  await streamAwsCsv(`${base}/AmazonEFS/current/${AWS.region}/index.csv`, (r) => {
+    if (r.TermType !== 'OnDemand' || !/GB-?Mo/i.test(r.Unit)) return;
+    const d = r.PriceDescription || '';
+    if (/small file|prorated|one zone|elastic throughput/i.test(d)) return;
+    if (/for Standard storage/i.test(d)) efsStandard = Number(r.PricePerUnit);
+    if (/for Standard-Infrequent Access storage/i.test(d)) efsIa = Number(r.PricePerUnit);
   });
 
   const families = emptyFamilies();
@@ -258,6 +275,10 @@ async function fetchAws() {
       block_high_perf: storage.io2 && { type: 'io2', price_per_gb_month: storage.io2 },
       object_standard: s3Standard && { type: 's3_standard', price_per_gb_month: s3Standard },
       archive: glacier && { type: 's3_glacier_flexible_retrieval', price_per_gb_month: glacier },
+      file_standard: efsStandard && { type: 'efs_standard', price_per_gb_month: efsStandard },
+      file_infrequent: efsIa && { type: 'efs_infrequent_access', price_per_gb_month: efsIa },
+      backup: storage.snapshot && { type: 'ebs_snapshot', price_per_gb_month: storage.snapshot },
+      backup_archive: storage.snapshotArchive && { type: 'ebs_snapshot_archive', price_per_gb_month: storage.snapshotArchive },
     },
   };
 }
@@ -334,9 +355,29 @@ async function fetchAzure() {
     it.find((i) => i.productName === 'Blob Storage' && i.tierMinimumUnits === 0),
   );
 
+  const filesItem = (sku) =>
+    storageItem(`skuName eq '${sku}' and meterName eq '${sku} Data Stored'`, (it) => it.find((i) => i.productName === 'Files v2'));
+  const filesHot = await filesItem('Hot LRS');
+  const filesCool = await filesItem('Cool LRS');
+  const backupItems = (await azureQuery(`serviceName eq 'Backup' and armRegionName eq '${AZURE.region}'`)).filter(
+    (i) => i.type === 'Consumption',
+  );
+  const backupLrs = backupItems.find((i) => i.meterName === 'Standard LRS Data Stored');
+  const backupArchive = backupItems.find((i) => i.meterName === 'Archive LRS Data Stored');
+  const vmInstance = backupItems.find((i) => i.meterName === 'Azure VM Protected Instance');
+
   return {
     families,
     storage: {
+      file_standard: filesHot && { type: 'files_hot_lrs', price_per_gb_month: filesHot.retailPrice },
+      file_infrequent: filesCool && { type: 'files_cool_lrs', price_per_gb_month: filesCool.retailPrice },
+      backup: backupLrs && {
+        type: 'azure_backup_lrs',
+        price_per_gb_month: backupLrs.retailPrice,
+        // Azure Backup also charges per protected VM: one unit per started 500 GB, half a unit up to 50 GB.
+        per_instance_month: vmInstance?.retailPrice ?? null,
+      },
+      backup_archive: backupArchive && { type: 'azure_backup_archive_lrs', price_per_gb_month: backupArchive.retailPrice },
       block_standard: e30 && { type: 'standard_ssd', price_per_gb_month: round(e30.retailPrice / 1024) },
       block_premium: p30 && { type: 'premium_ssd', price_per_gb_month: round(p30.retailPrice / 1024) },
       object_hot: hot && { type: 'blob_hot', price_per_gb_month: hot.retailPrice },
@@ -412,11 +453,35 @@ async function fetchGcp(apiKey) {
   }
 
   const pd = (re) => find(re);
+  // Filestore has its own billing service; look it up by name. Prices are per GiB-hour.
+  const perGiBMonth = (hourly) => (hourly == null ? null : round(hourly * 730));
+  let filestore = null;
+  try {
+    const services = await getJson(`https://cloudbilling.googleapis.com/v1/services?key=${apiKey}&pageSize=5000`);
+    const fs = services.services?.find((s) => /^Cloud Filestore$/i.test(s.displayName));
+    if (fs) {
+      const fsSkus = (await getJson(`https://cloudbilling.googleapis.com/v1/${fs.name}/skus?key=${apiKey}&currencyCode=USD&pageSize=5000`)).skus || [];
+      const s = fsSkus.find((x) => x.serviceRegions?.includes(GCP.region) && /Basic HDD/i.test(x.description) && /capacity|storage/i.test(x.description) && !/backup|instance fee/i.test(x.description));
+      if (s) {
+        const unit = s.pricingInfo?.[0]?.pricingExpression?.usageUnit || '';
+        const price = unitPrice(s);
+        filestore = /h$/i.test(unit) ? perGiBMonth(price) : price;
+      }
+    }
+    if (filestore == null) log('  GCP: no Filestore Basic HDD price found, keeping previous value');
+  } catch (e) {
+    log(`  GCP: Filestore lookup failed (${e.message}), keeping previous value`);
+  }
+  const snap = find(/^Storage PD Snapshot in /i) ?? find(/^Regional Storage PD Snapshot in /i);
+  const snapArchive = find(/^Storage PD Archive Snapshot in /i) ?? find(/Archive Snapshot/i);
   return {
     families,
     storage: {
       block_standard: { type: 'balanced_pd', price_per_gb_month: pd(/^Balanced PD Capacity in/i) },
       block_high_perf: { type: 'ssd_pd', price_per_gb_month: pd(/^SSD backed PD Capacity in/i) },
+      file_standard: { type: 'filestore_basic_hdd', price_per_gb_month: filestore },
+      backup: { type: 'pd_snapshot', price_per_gb_month: snap },
+      backup_archive: { type: 'pd_archive_snapshot', price_per_gb_month: snapArchive },
     },
   };
 }

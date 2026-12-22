@@ -20,6 +20,7 @@ Varje leverantör har samma sektioner:
 | `region` | Leverantörens regionkod (`eu-north-1`, `swedencentral`, `europe-north1`) | – |
 | `compute.general` / `.memory` / `.compute` | Lista med `{ instance, vcpu, ram, price_per_hour }` | ram i GB, pris per timme |
 | `storage.<nyckel>` | `{ type, price_per_gb_month }` | per GB och månad |
+| `databases.postgresql` / `.sqlserver_standard` | `{ service, instances, storage_per_gb_month }`, licensen ingår för SQL Server. Se README. | per timme, per GB och månad |
 | `network` | `egress_per_gb`, `load_balancer_hour`, `cdn_per_gb` | |
 | `managed_services` | `managed_database_hour`, `kubernetes_cluster_hour` | per timme |
 | `software.windows_license_uplift_percent` | Påslag i procent för Windows-licens | % |

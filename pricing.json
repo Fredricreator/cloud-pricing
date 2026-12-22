@@ -1,45 +1,45 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-21T12:26:52.804Z",
+  "generated_at": "2026-12-22T08:19:33.985Z",
   "currency": "USD",
-  "notes": "Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). network, managed_services and fields marked manual are maintained by hand.",
+  "notes": "Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. databases: managed databases on one server without a standby, SQL Server with the licence included; vcpu is the size of the server, not the number of licences. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). network, managed_services and fields marked manual are maintained by hand.",
   "regions": {
     "primary": "northern-europe"
   },
   "exchange_rates": {
     "source": "ECB euro foreign exchange reference rates",
-    "date": "2026-12-18",
+    "date": "2026-12-21",
     "per_usd": {
       "USD": 1,
-      "EUR": 0.93423,
-      "JPY": 161.500374,
-      "CZK": 22.88864,
-      "DKK": 6.983931,
-      "GBP": 0.781465,
-      "HUF": 341.647982,
-      "PLN": 4.146394,
-      "RON": 4.997851,
-      "SEK": 10.540919,
-      "CHF": 0.86818,
-      "ISK": 127.428999,
-      "NOK": 9.996263,
-      "TRY": 51.417414,
-      "AUD": 1.545964,
-      "BRL": 5.675635,
-      "CAD": 1.443666,
-      "CNY": 6.703756,
-      "HKD": 7.835202,
-      "IDR": 18420.553064,
-      "ILS": 3.317265,
-      "INR": 92.314088,
-      "KRW": 1345.04858,
-      "MXN": 19.988696,
-      "MYR": 4.186005,
-      "NZD": 1.867433,
-      "PHP": 64.144245,
-      "SGD": 1.301663,
-      "THB": 34.200299,
-      "ZAR": 17.720105
+      "EUR": 0.933968,
+      "JPY": 161.623237,
+      "CZK": 22.873821,
+      "DKK": 6.982068,
+      "GBP": 0.782133,
+      "HUF": 341.272065,
+      "PLN": 4.133091,
+      "RON": 4.99561,
+      "SEK": 10.503876,
+      "CHF": 0.866443,
+      "ISK": 127.299897,
+      "NOK": 9.950033,
+      "TRY": 51.438125,
+      "AUD": 1.542636,
+      "BRL": 5.675539,
+      "CAD": 1.441207,
+      "CNY": 6.704212,
+      "HKD": 7.830391,
+      "IDR": 18380.246568,
+      "ILS": 3.325021,
+      "INR": 92.375082,
+      "KRW": 1333.258616,
+      "MXN": 19.977491,
+      "MYR": 4.18698,
+      "NZD": 1.863547,
+      "PHP": 64.279443,
+      "SGD": 1.301392,
+      "THB": 34.170169,
+      "ZAR": 17.728309
     }
   },
   "aws": {
@@ -386,6 +386,228 @@
       "backup_archive": {
         "type": "ebs_snapshot_archive",
         "price_per_gb_month": 0.011875
+      }
+    },
+    "databases": {
+      "postgresql": {
+        "service": "Amazon RDS for PostgreSQL",
+        "instances": [
+          {
+            "instance": "db.m8g.large",
+            "vcpu": 2,
+            "ram": 8,
+            "price_per_hour": 0.177,
+            "reserved_1yr_per_hour": 0.119,
+            "reserved_3yr_per_hour": 0.0831
+          },
+          {
+            "instance": "db.m8g.xlarge",
+            "vcpu": 4,
+            "ram": 16,
+            "price_per_hour": 0.354,
+            "reserved_1yr_per_hour": 0.237,
+            "reserved_3yr_per_hour": 0.1663
+          },
+          {
+            "instance": "db.m8g.2xlarge",
+            "vcpu": 8,
+            "ram": 32,
+            "price_per_hour": 0.708,
+            "reserved_1yr_per_hour": 0.474,
+            "reserved_3yr_per_hour": 0.3327
+          },
+          {
+            "instance": "db.m8g.4xlarge",
+            "vcpu": 16,
+            "ram": 64,
+            "price_per_hour": 1.416,
+            "reserved_1yr_per_hour": 0.949,
+            "reserved_3yr_per_hour": 0.6655
+          },
+          {
+            "instance": "db.m8g.8xlarge",
+            "vcpu": 32,
+            "ram": 128,
+            "price_per_hour": 2.832,
+            "reserved_1yr_per_hour": 1.897,
+            "reserved_3yr_per_hour": 1.331
+          },
+          {
+            "instance": "db.m8g.12xlarge",
+            "vcpu": 48,
+            "ram": 192,
+            "price_per_hour": 4.248,
+            "reserved_1yr_per_hour": 2.846,
+            "reserved_3yr_per_hour": 1.9965
+          },
+          {
+            "instance": "db.m8g.16xlarge",
+            "vcpu": 64,
+            "ram": 256,
+            "price_per_hour": 5.664,
+            "reserved_1yr_per_hour": 3.795,
+            "reserved_3yr_per_hour": 2.662
+          },
+          {
+            "instance": "db.r8g.large",
+            "vcpu": 2,
+            "ram": 16,
+            "price_per_hour": 0.245,
+            "reserved_1yr_per_hour": 0.164,
+            "reserved_3yr_per_hour": 0.1151
+          },
+          {
+            "instance": "db.r8g.xlarge",
+            "vcpu": 4,
+            "ram": 32,
+            "price_per_hour": 0.49,
+            "reserved_1yr_per_hour": 0.328,
+            "reserved_3yr_per_hour": 0.2303
+          },
+          {
+            "instance": "db.r8g.2xlarge",
+            "vcpu": 8,
+            "ram": 64,
+            "price_per_hour": 0.98,
+            "reserved_1yr_per_hour": 0.657,
+            "reserved_3yr_per_hour": 0.4606
+          },
+          {
+            "instance": "db.r8g.4xlarge",
+            "vcpu": 16,
+            "ram": 128,
+            "price_per_hour": 1.96,
+            "reserved_1yr_per_hour": 1.313,
+            "reserved_3yr_per_hour": 0.9212
+          },
+          {
+            "instance": "db.r8g.8xlarge",
+            "vcpu": 32,
+            "ram": 256,
+            "price_per_hour": 3.92,
+            "reserved_1yr_per_hour": 2.626,
+            "reserved_3yr_per_hour": 1.8424
+          },
+          {
+            "instance": "db.r8g.12xlarge",
+            "vcpu": 48,
+            "ram": 384,
+            "price_per_hour": 5.88,
+            "reserved_1yr_per_hour": 3.94,
+            "reserved_3yr_per_hour": 2.7636
+          },
+          {
+            "instance": "db.r8g.16xlarge",
+            "vcpu": 64,
+            "ram": 512,
+            "price_per_hour": 7.84,
+            "reserved_1yr_per_hour": 5.253,
+            "reserved_3yr_per_hour": 3.6848
+          }
+        ],
+        "storage_per_gb_month": 0.12
+      },
+      "sqlserver_standard": {
+        "service": "Amazon RDS for SQL Server Standard",
+        "instances": [
+          {
+            "instance": "db.m7i.large",
+            "vcpu": 2,
+            "ram": 8,
+            "price_per_hour": 0.851,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          },
+          {
+            "instance": "db.m7i.xlarge",
+            "vcpu": 4,
+            "ram": 16,
+            "price_per_hour": 1.038,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          },
+          {
+            "instance": "db.m7i.2xlarge",
+            "vcpu": 8,
+            "ram": 32,
+            "price_per_hour": 1.412,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          },
+          {
+            "instance": "db.m7i.4xlarge",
+            "vcpu": 16,
+            "ram": 64,
+            "price_per_hour": 2.824,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          },
+          {
+            "instance": "db.m7i.8xlarge",
+            "vcpu": 32,
+            "ram": 128,
+            "price_per_hour": 5.648,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          },
+          {
+            "instance": "db.m7i.12xlarge",
+            "vcpu": 48,
+            "ram": 192,
+            "price_per_hour": 8.472,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          },
+          {
+            "instance": "db.r7i.large",
+            "vcpu": 2,
+            "ram": 16,
+            "price_per_hour": 0.921,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          },
+          {
+            "instance": "db.r7i.xlarge",
+            "vcpu": 4,
+            "ram": 32,
+            "price_per_hour": 1.178,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          },
+          {
+            "instance": "db.r7i.2xlarge",
+            "vcpu": 8,
+            "ram": 64,
+            "price_per_hour": 1.692,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          },
+          {
+            "instance": "db.r7i.4xlarge",
+            "vcpu": 16,
+            "ram": 128,
+            "price_per_hour": 3.384,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          },
+          {
+            "instance": "db.r7i.8xlarge",
+            "vcpu": 32,
+            "ram": 256,
+            "price_per_hour": 6.768,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          },
+          {
+            "instance": "db.r7i.12xlarge",
+            "vcpu": 48,
+            "ram": 384,
+            "price_per_hour": 10.152,
+            "reserved_1yr_per_hour": null,
+            "reserved_3yr_per_hour": null
+          }
+        ],
+        "storage_per_gb_month": 0.12
       }
     },
     "network": {
@@ -748,6 +970,340 @@
         "price_per_gb_month": 0.0024
       }
     },
+    "databases": {
+      "postgresql": {
+        "service": "Azure Database for PostgreSQL",
+        "instances": [
+          {
+            "instance": "D2ds v5",
+            "vcpu": 2,
+            "ram": 8,
+            "price_per_hour": 0.187,
+            "reserved_1yr_per_hour": 0.106849,
+            "reserved_3yr_per_hour": 0.071233
+          },
+          {
+            "instance": "D4ds v5",
+            "vcpu": 4,
+            "ram": 16,
+            "price_per_hour": 0.374,
+            "reserved_1yr_per_hour": 0.213699,
+            "reserved_3yr_per_hour": 0.142466
+          },
+          {
+            "instance": "D8ds v5",
+            "vcpu": 8,
+            "ram": 32,
+            "price_per_hour": 0.748,
+            "reserved_1yr_per_hour": 0.427397,
+            "reserved_3yr_per_hour": 0.284932
+          },
+          {
+            "instance": "D16ds v5",
+            "vcpu": 16,
+            "ram": 64,
+            "price_per_hour": 1.496,
+            "reserved_1yr_per_hour": 0.854795,
+            "reserved_3yr_per_hour": 0.569863
+          },
+          {
+            "instance": "D32ds v5",
+            "vcpu": 32,
+            "ram": 128,
+            "price_per_hour": 2.992,
+            "reserved_1yr_per_hour": 1.709589,
+            "reserved_3yr_per_hour": 1.139726
+          },
+          {
+            "instance": "D48ds v5",
+            "vcpu": 48,
+            "ram": 192,
+            "price_per_hour": 4.488,
+            "reserved_1yr_per_hour": 2.564384,
+            "reserved_3yr_per_hour": 1.709589
+          },
+          {
+            "instance": "D64ds v5",
+            "vcpu": 64,
+            "ram": 256,
+            "price_per_hour": 5.984,
+            "reserved_1yr_per_hour": 3.419178,
+            "reserved_3yr_per_hour": 2.279452
+          },
+          {
+            "instance": "E2ds v5",
+            "vcpu": 2,
+            "ram": 16,
+            "price_per_hour": 0.257,
+            "reserved_1yr_per_hour": 0.15,
+            "reserved_3yr_per_hour": 0.1
+          },
+          {
+            "instance": "E4ds v5",
+            "vcpu": 4,
+            "ram": 32,
+            "price_per_hour": 0.514,
+            "reserved_1yr_per_hour": 0.3,
+            "reserved_3yr_per_hour": 0.2
+          },
+          {
+            "instance": "E8ds v5",
+            "vcpu": 8,
+            "ram": 64,
+            "price_per_hour": 1.028,
+            "reserved_1yr_per_hour": 0.6,
+            "reserved_3yr_per_hour": 0.4
+          },
+          {
+            "instance": "E16ds v5",
+            "vcpu": 16,
+            "ram": 128,
+            "price_per_hour": 2.056,
+            "reserved_1yr_per_hour": 1.2,
+            "reserved_3yr_per_hour": 0.8
+          },
+          {
+            "instance": "E32ds v5",
+            "vcpu": 32,
+            "ram": 256,
+            "price_per_hour": 4.112,
+            "reserved_1yr_per_hour": 2.4,
+            "reserved_3yr_per_hour": 1.6
+          },
+          {
+            "instance": "E48ds v5",
+            "vcpu": 48,
+            "ram": 384,
+            "price_per_hour": 6.168,
+            "reserved_1yr_per_hour": 3.6,
+            "reserved_3yr_per_hour": 2.4
+          },
+          {
+            "instance": "E64ds v5",
+            "vcpu": 64,
+            "ram": 512,
+            "price_per_hour": 8.224,
+            "reserved_1yr_per_hour": 4.8,
+            "reserved_3yr_per_hour": 3.2
+          }
+        ],
+        "storage_per_gb_month": 0.1369
+      },
+      "sqlserver_standard": {
+        "service": "Azure SQL, General Purpose",
+        "instances": [
+          {
+            "instance": "Azure SQL 2-vCore",
+            "vcpu": 2,
+            "ram": 10.2,
+            "price_per_hour": 0.53481,
+            "reserved_1yr_per_hour": 0.417512,
+            "reserved_3yr_per_hour": 0.350617
+          },
+          {
+            "instance": "Azure SQL 4-vCore",
+            "vcpu": 4,
+            "ram": 20.4,
+            "price_per_hour": 1.06962,
+            "reserved_1yr_per_hour": 0.835024,
+            "reserved_3yr_per_hour": 0.701234
+          },
+          {
+            "instance": "Azure SQL 6-vCore",
+            "vcpu": 6,
+            "ram": 30.6,
+            "price_per_hour": 1.60443,
+            "reserved_1yr_per_hour": 1.252536,
+            "reserved_3yr_per_hour": 1.051851
+          },
+          {
+            "instance": "Azure SQL 8-vCore",
+            "vcpu": 8,
+            "ram": 40.8,
+            "price_per_hour": 2.13924,
+            "reserved_1yr_per_hour": 1.670048,
+            "reserved_3yr_per_hour": 1.402468
+          },
+          {
+            "instance": "Azure SQL 10-vCore",
+            "vcpu": 10,
+            "ram": 51,
+            "price_per_hour": 2.67405,
+            "reserved_1yr_per_hour": 2.08756,
+            "reserved_3yr_per_hour": 1.753085
+          },
+          {
+            "instance": "Azure SQL 12-vCore",
+            "vcpu": 12,
+            "ram": 61.2,
+            "price_per_hour": 3.20886,
+            "reserved_1yr_per_hour": 2.505071,
+            "reserved_3yr_per_hour": 2.103702
+          },
+          {
+            "instance": "Azure SQL 16-vCore",
+            "vcpu": 16,
+            "ram": 81.6,
+            "price_per_hour": 4.27848,
+            "reserved_1yr_per_hour": 3.340095,
+            "reserved_3yr_per_hour": 2.804935
+          },
+          {
+            "instance": "Azure SQL 20-vCore",
+            "vcpu": 20,
+            "ram": 102,
+            "price_per_hour": 5.3481,
+            "reserved_1yr_per_hour": 4.175119,
+            "reserved_3yr_per_hour": 3.506169
+          },
+          {
+            "instance": "Azure SQL 24-vCore",
+            "vcpu": 24,
+            "ram": 122.4,
+            "price_per_hour": 6.41772,
+            "reserved_1yr_per_hour": 5.010143,
+            "reserved_3yr_per_hour": 4.207403
+          },
+          {
+            "instance": "Azure SQL 32-vCore",
+            "vcpu": 32,
+            "ram": 163.2,
+            "price_per_hour": 8.55696,
+            "reserved_1yr_per_hour": 6.680191,
+            "reserved_3yr_per_hour": 5.609871
+          },
+          {
+            "instance": "Azure SQL 40-vCore",
+            "vcpu": 40,
+            "ram": 204,
+            "price_per_hour": 10.6962,
+            "reserved_1yr_per_hour": 8.350238,
+            "reserved_3yr_per_hour": 7.012339
+          },
+          {
+            "instance": "Azure SQL 80-vCore",
+            "vcpu": 80,
+            "ram": 408,
+            "price_per_hour": 21.3924,
+            "reserved_1yr_per_hour": 16.700476,
+            "reserved_3yr_per_hour": 14.024677
+          },
+          {
+            "instance": "Azure SQL MI 4-vCore premium",
+            "vcpu": 4,
+            "ram": 28,
+            "price_per_hour": 1.103864,
+            "reserved_1yr_per_hour": 0.857398,
+            "reserved_3yr_per_hour": 0.716607
+          },
+          {
+            "instance": "Azure SQL MI 8-vCore premium",
+            "vcpu": 8,
+            "ram": 56,
+            "price_per_hour": 2.207728,
+            "reserved_1yr_per_hour": 1.714796,
+            "reserved_3yr_per_hour": 1.433214
+          },
+          {
+            "instance": "Azure SQL MI 16-vCore premium",
+            "vcpu": 16,
+            "ram": 112,
+            "price_per_hour": 4.415456,
+            "reserved_1yr_per_hour": 3.429593,
+            "reserved_3yr_per_hour": 2.866427
+          },
+          {
+            "instance": "Azure SQL MI 24-vCore premium",
+            "vcpu": 24,
+            "ram": 168,
+            "price_per_hour": 6.623184,
+            "reserved_1yr_per_hour": 5.144389,
+            "reserved_3yr_per_hour": 4.299641
+          },
+          {
+            "instance": "Azure SQL MI 32-vCore premium",
+            "vcpu": 32,
+            "ram": 224,
+            "price_per_hour": 8.830912,
+            "reserved_1yr_per_hour": 6.859186,
+            "reserved_3yr_per_hour": 5.732854
+          },
+          {
+            "instance": "Azure SQL MI 40-vCore premium",
+            "vcpu": 40,
+            "ram": 280,
+            "price_per_hour": 11.03864,
+            "reserved_1yr_per_hour": 8.573982,
+            "reserved_3yr_per_hour": 7.166068
+          },
+          {
+            "instance": "Azure SQL MI 64-vCore premium",
+            "vcpu": 64,
+            "ram": 448,
+            "price_per_hour": 17.661824,
+            "reserved_1yr_per_hour": 13.718372,
+            "reserved_3yr_per_hour": 11.465708
+          },
+          {
+            "instance": "Azure SQL MI 4-vCore memory optimized",
+            "vcpu": 4,
+            "ram": 54.4,
+            "price_per_hour": 1.383864,
+            "reserved_1yr_per_hour": 1.03959,
+            "reserved_3yr_per_hour": 0.842634
+          },
+          {
+            "instance": "Azure SQL MI 8-vCore memory optimized",
+            "vcpu": 8,
+            "ram": 108.8,
+            "price_per_hour": 2.767728,
+            "reserved_1yr_per_hour": 2.07918,
+            "reserved_3yr_per_hour": 1.685268
+          },
+          {
+            "instance": "Azure SQL MI 16-vCore memory optimized",
+            "vcpu": 16,
+            "ram": 217.6,
+            "price_per_hour": 5.535456,
+            "reserved_1yr_per_hour": 4.15836,
+            "reserved_3yr_per_hour": 3.370537
+          },
+          {
+            "instance": "Azure SQL MI 24-vCore memory optimized",
+            "vcpu": 24,
+            "ram": 326.4,
+            "price_per_hour": 8.303184,
+            "reserved_1yr_per_hour": 6.23754,
+            "reserved_3yr_per_hour": 5.055805
+          },
+          {
+            "instance": "Azure SQL MI 32-vCore memory optimized",
+            "vcpu": 32,
+            "ram": 435.2,
+            "price_per_hour": 11.070912,
+            "reserved_1yr_per_hour": 8.31672,
+            "reserved_3yr_per_hour": 6.741073
+          },
+          {
+            "instance": "Azure SQL MI 40-vCore memory optimized",
+            "vcpu": 40,
+            "ram": 544,
+            "price_per_hour": 13.83864,
+            "reserved_1yr_per_hour": 10.3959,
+            "reserved_3yr_per_hour": 8.426342
+          },
+          {
+            "instance": "Azure SQL MI 64-vCore memory optimized",
+            "vcpu": 64,
+            "ram": 870.4,
+            "price_per_hour": 22.141824,
+            "reserved_1yr_per_hour": 16.63344,
+            "reserved_3yr_per_hour": 13.482147
+          }
+        ],
+        "storage_per_gb_month": 0.13685
+      }
+    },
     "network": {
       "egress_per_gb": 0.087,
       "load_balancer_hour": 0.025,
@@ -1103,6 +1659,468 @@
         "price_per_gb_month": 0.0209
       }
     },
+    "databases": {
+      "postgresql": {
+        "service": "Cloud SQL for PostgreSQL",
+        "instances": [
+          {
+            "instance": "2 vCPU, 8 GB",
+            "vcpu": 2,
+            "ram": 8,
+            "price_per_hour": 0.1524,
+            "reserved_1yr_per_hour": 0.1143,
+            "reserved_3yr_per_hour": 0.073152
+          },
+          {
+            "instance": "4 vCPU, 16 GB",
+            "vcpu": 4,
+            "ram": 16,
+            "price_per_hour": 0.3048,
+            "reserved_1yr_per_hour": 0.2286,
+            "reserved_3yr_per_hour": 0.146304
+          },
+          {
+            "instance": "6 vCPU, 24 GB",
+            "vcpu": 6,
+            "ram": 24,
+            "price_per_hour": 0.4572,
+            "reserved_1yr_per_hour": 0.3429,
+            "reserved_3yr_per_hour": 0.219456
+          },
+          {
+            "instance": "8 vCPU, 32 GB",
+            "vcpu": 8,
+            "ram": 32,
+            "price_per_hour": 0.6096,
+            "reserved_1yr_per_hour": 0.4572,
+            "reserved_3yr_per_hour": 0.292608
+          },
+          {
+            "instance": "10 vCPU, 40 GB",
+            "vcpu": 10,
+            "ram": 40,
+            "price_per_hour": 0.762,
+            "reserved_1yr_per_hour": 0.5715,
+            "reserved_3yr_per_hour": 0.36576
+          },
+          {
+            "instance": "12 vCPU, 48 GB",
+            "vcpu": 12,
+            "ram": 48,
+            "price_per_hour": 0.9144,
+            "reserved_1yr_per_hour": 0.6858,
+            "reserved_3yr_per_hour": 0.438912
+          },
+          {
+            "instance": "16 vCPU, 64 GB",
+            "vcpu": 16,
+            "ram": 64,
+            "price_per_hour": 1.2192,
+            "reserved_1yr_per_hour": 0.9144,
+            "reserved_3yr_per_hour": 0.585216
+          },
+          {
+            "instance": "20 vCPU, 80 GB",
+            "vcpu": 20,
+            "ram": 80,
+            "price_per_hour": 1.524,
+            "reserved_1yr_per_hour": 1.143,
+            "reserved_3yr_per_hour": 0.73152
+          },
+          {
+            "instance": "24 vCPU, 96 GB",
+            "vcpu": 24,
+            "ram": 96,
+            "price_per_hour": 1.8288,
+            "reserved_1yr_per_hour": 1.3716,
+            "reserved_3yr_per_hour": 0.877824
+          },
+          {
+            "instance": "32 vCPU, 128 GB",
+            "vcpu": 32,
+            "ram": 128,
+            "price_per_hour": 2.4384,
+            "reserved_1yr_per_hour": 1.8288,
+            "reserved_3yr_per_hour": 1.170432
+          },
+          {
+            "instance": "40 vCPU, 160 GB",
+            "vcpu": 40,
+            "ram": 160,
+            "price_per_hour": 3.048,
+            "reserved_1yr_per_hour": 2.286,
+            "reserved_3yr_per_hour": 1.46304
+          },
+          {
+            "instance": "48 vCPU, 192 GB",
+            "vcpu": 48,
+            "ram": 192,
+            "price_per_hour": 3.6576,
+            "reserved_1yr_per_hour": 2.7432,
+            "reserved_3yr_per_hour": 1.755648
+          },
+          {
+            "instance": "64 vCPU, 256 GB",
+            "vcpu": 64,
+            "ram": 256,
+            "price_per_hour": 4.8768,
+            "reserved_1yr_per_hour": 3.6576,
+            "reserved_3yr_per_hour": 2.340864
+          },
+          {
+            "instance": "80 vCPU, 320 GB",
+            "vcpu": 80,
+            "ram": 320,
+            "price_per_hour": 6.096,
+            "reserved_1yr_per_hour": 4.572,
+            "reserved_3yr_per_hour": 2.92608
+          },
+          {
+            "instance": "2 vCPU, 13 GB",
+            "vcpu": 2,
+            "ram": 13,
+            "price_per_hour": 0.1909,
+            "reserved_1yr_per_hour": 0.143175,
+            "reserved_3yr_per_hour": 0.091632
+          },
+          {
+            "instance": "4 vCPU, 26 GB",
+            "vcpu": 4,
+            "ram": 26,
+            "price_per_hour": 0.3818,
+            "reserved_1yr_per_hour": 0.28635,
+            "reserved_3yr_per_hour": 0.183264
+          },
+          {
+            "instance": "6 vCPU, 39 GB",
+            "vcpu": 6,
+            "ram": 39,
+            "price_per_hour": 0.5727,
+            "reserved_1yr_per_hour": 0.429525,
+            "reserved_3yr_per_hour": 0.274896
+          },
+          {
+            "instance": "8 vCPU, 52 GB",
+            "vcpu": 8,
+            "ram": 52,
+            "price_per_hour": 0.7636,
+            "reserved_1yr_per_hour": 0.5727,
+            "reserved_3yr_per_hour": 0.366528
+          },
+          {
+            "instance": "10 vCPU, 65 GB",
+            "vcpu": 10,
+            "ram": 65,
+            "price_per_hour": 0.9545,
+            "reserved_1yr_per_hour": 0.715875,
+            "reserved_3yr_per_hour": 0.45816
+          },
+          {
+            "instance": "12 vCPU, 78 GB",
+            "vcpu": 12,
+            "ram": 78,
+            "price_per_hour": 1.1454,
+            "reserved_1yr_per_hour": 0.85905,
+            "reserved_3yr_per_hour": 0.549792
+          },
+          {
+            "instance": "16 vCPU, 104 GB",
+            "vcpu": 16,
+            "ram": 104,
+            "price_per_hour": 1.5272,
+            "reserved_1yr_per_hour": 1.1454,
+            "reserved_3yr_per_hour": 0.733056
+          },
+          {
+            "instance": "20 vCPU, 130 GB",
+            "vcpu": 20,
+            "ram": 130,
+            "price_per_hour": 1.909,
+            "reserved_1yr_per_hour": 1.43175,
+            "reserved_3yr_per_hour": 0.91632
+          },
+          {
+            "instance": "24 vCPU, 156 GB",
+            "vcpu": 24,
+            "ram": 156,
+            "price_per_hour": 2.2908,
+            "reserved_1yr_per_hour": 1.7181,
+            "reserved_3yr_per_hour": 1.099584
+          },
+          {
+            "instance": "32 vCPU, 208 GB",
+            "vcpu": 32,
+            "ram": 208,
+            "price_per_hour": 3.0544,
+            "reserved_1yr_per_hour": 2.2908,
+            "reserved_3yr_per_hour": 1.466112
+          },
+          {
+            "instance": "40 vCPU, 260 GB",
+            "vcpu": 40,
+            "ram": 260,
+            "price_per_hour": 3.818,
+            "reserved_1yr_per_hour": 2.8635,
+            "reserved_3yr_per_hour": 1.83264
+          },
+          {
+            "instance": "48 vCPU, 312 GB",
+            "vcpu": 48,
+            "ram": 312,
+            "price_per_hour": 4.5816,
+            "reserved_1yr_per_hour": 3.4362,
+            "reserved_3yr_per_hour": 2.199168
+          },
+          {
+            "instance": "64 vCPU, 416 GB",
+            "vcpu": 64,
+            "ram": 416,
+            "price_per_hour": 6.1088,
+            "reserved_1yr_per_hour": 4.5816,
+            "reserved_3yr_per_hour": 2.932224
+          },
+          {
+            "instance": "80 vCPU, 520 GB",
+            "vcpu": 80,
+            "ram": 520,
+            "price_per_hour": 7.636,
+            "reserved_1yr_per_hour": 5.727,
+            "reserved_3yr_per_hour": 3.66528
+          }
+        ],
+        "storage_per_gb_month": 0.187
+      },
+      "sqlserver_standard": {
+        "service": "Cloud SQL for SQL Server Standard",
+        "instances": [
+          {
+            "instance": "2 vCPU, 8 GB",
+            "vcpu": 2,
+            "ram": 8,
+            "price_per_hour": 0.6724,
+            "reserved_1yr_per_hour": 0.6343,
+            "reserved_3yr_per_hour": 0.593152
+          },
+          {
+            "instance": "4 vCPU, 16 GB",
+            "vcpu": 4,
+            "ram": 16,
+            "price_per_hour": 0.8248,
+            "reserved_1yr_per_hour": 0.7486,
+            "reserved_3yr_per_hour": 0.666304
+          },
+          {
+            "instance": "6 vCPU, 24 GB",
+            "vcpu": 6,
+            "ram": 24,
+            "price_per_hour": 1.2372,
+            "reserved_1yr_per_hour": 1.1229,
+            "reserved_3yr_per_hour": 0.999456
+          },
+          {
+            "instance": "8 vCPU, 32 GB",
+            "vcpu": 8,
+            "ram": 32,
+            "price_per_hour": 1.6496,
+            "reserved_1yr_per_hour": 1.4972,
+            "reserved_3yr_per_hour": 1.332608
+          },
+          {
+            "instance": "10 vCPU, 40 GB",
+            "vcpu": 10,
+            "ram": 40,
+            "price_per_hour": 2.062,
+            "reserved_1yr_per_hour": 1.8715,
+            "reserved_3yr_per_hour": 1.66576
+          },
+          {
+            "instance": "12 vCPU, 48 GB",
+            "vcpu": 12,
+            "ram": 48,
+            "price_per_hour": 2.4744,
+            "reserved_1yr_per_hour": 2.2458,
+            "reserved_3yr_per_hour": 1.998912
+          },
+          {
+            "instance": "16 vCPU, 64 GB",
+            "vcpu": 16,
+            "ram": 64,
+            "price_per_hour": 3.2992,
+            "reserved_1yr_per_hour": 2.9944,
+            "reserved_3yr_per_hour": 2.665216
+          },
+          {
+            "instance": "20 vCPU, 80 GB",
+            "vcpu": 20,
+            "ram": 80,
+            "price_per_hour": 4.124,
+            "reserved_1yr_per_hour": 3.743,
+            "reserved_3yr_per_hour": 3.33152
+          },
+          {
+            "instance": "24 vCPU, 96 GB",
+            "vcpu": 24,
+            "ram": 96,
+            "price_per_hour": 4.9488,
+            "reserved_1yr_per_hour": 4.4916,
+            "reserved_3yr_per_hour": 3.997824
+          },
+          {
+            "instance": "32 vCPU, 128 GB",
+            "vcpu": 32,
+            "ram": 128,
+            "price_per_hour": 6.5984,
+            "reserved_1yr_per_hour": 5.9888,
+            "reserved_3yr_per_hour": 5.330432
+          },
+          {
+            "instance": "40 vCPU, 160 GB",
+            "vcpu": 40,
+            "ram": 160,
+            "price_per_hour": 8.248,
+            "reserved_1yr_per_hour": 7.486,
+            "reserved_3yr_per_hour": 6.66304
+          },
+          {
+            "instance": "48 vCPU, 192 GB",
+            "vcpu": 48,
+            "ram": 192,
+            "price_per_hour": 9.8976,
+            "reserved_1yr_per_hour": 8.9832,
+            "reserved_3yr_per_hour": 7.995648
+          },
+          {
+            "instance": "64 vCPU, 256 GB",
+            "vcpu": 64,
+            "ram": 256,
+            "price_per_hour": 13.1968,
+            "reserved_1yr_per_hour": 11.9776,
+            "reserved_3yr_per_hour": 10.660864
+          },
+          {
+            "instance": "80 vCPU, 320 GB",
+            "vcpu": 80,
+            "ram": 320,
+            "price_per_hour": 16.496,
+            "reserved_1yr_per_hour": 14.972,
+            "reserved_3yr_per_hour": 13.32608
+          },
+          {
+            "instance": "2 vCPU, 13 GB",
+            "vcpu": 2,
+            "ram": 13,
+            "price_per_hour": 0.7109,
+            "reserved_1yr_per_hour": 0.663175,
+            "reserved_3yr_per_hour": 0.611632
+          },
+          {
+            "instance": "4 vCPU, 26 GB",
+            "vcpu": 4,
+            "ram": 26,
+            "price_per_hour": 0.9018,
+            "reserved_1yr_per_hour": 0.80635,
+            "reserved_3yr_per_hour": 0.703264
+          },
+          {
+            "instance": "6 vCPU, 39 GB",
+            "vcpu": 6,
+            "ram": 39,
+            "price_per_hour": 1.3527,
+            "reserved_1yr_per_hour": 1.209525,
+            "reserved_3yr_per_hour": 1.054896
+          },
+          {
+            "instance": "8 vCPU, 52 GB",
+            "vcpu": 8,
+            "ram": 52,
+            "price_per_hour": 1.8036,
+            "reserved_1yr_per_hour": 1.6127,
+            "reserved_3yr_per_hour": 1.406528
+          },
+          {
+            "instance": "10 vCPU, 65 GB",
+            "vcpu": 10,
+            "ram": 65,
+            "price_per_hour": 2.2545,
+            "reserved_1yr_per_hour": 2.015875,
+            "reserved_3yr_per_hour": 1.75816
+          },
+          {
+            "instance": "12 vCPU, 78 GB",
+            "vcpu": 12,
+            "ram": 78,
+            "price_per_hour": 2.7054,
+            "reserved_1yr_per_hour": 2.41905,
+            "reserved_3yr_per_hour": 2.109792
+          },
+          {
+            "instance": "16 vCPU, 104 GB",
+            "vcpu": 16,
+            "ram": 104,
+            "price_per_hour": 3.6072,
+            "reserved_1yr_per_hour": 3.2254,
+            "reserved_3yr_per_hour": 2.813056
+          },
+          {
+            "instance": "20 vCPU, 130 GB",
+            "vcpu": 20,
+            "ram": 130,
+            "price_per_hour": 4.509,
+            "reserved_1yr_per_hour": 4.03175,
+            "reserved_3yr_per_hour": 3.51632
+          },
+          {
+            "instance": "24 vCPU, 156 GB",
+            "vcpu": 24,
+            "ram": 156,
+            "price_per_hour": 5.4108,
+            "reserved_1yr_per_hour": 4.8381,
+            "reserved_3yr_per_hour": 4.219584
+          },
+          {
+            "instance": "32 vCPU, 208 GB",
+            "vcpu": 32,
+            "ram": 208,
+            "price_per_hour": 7.2144,
+            "reserved_1yr_per_hour": 6.4508,
+            "reserved_3yr_per_hour": 5.626112
+          },
+          {
+            "instance": "40 vCPU, 260 GB",
+            "vcpu": 40,
+            "ram": 260,
+            "price_per_hour": 9.018,
+            "reserved_1yr_per_hour": 8.0635,
+            "reserved_3yr_per_hour": 7.03264
+          },
+          {
+            "instance": "48 vCPU, 312 GB",
+            "vcpu": 48,
+            "ram": 312,
+            "price_per_hour": 10.8216,
+            "reserved_1yr_per_hour": 9.6762,
+            "reserved_3yr_per_hour": 8.439168
+          },
+          {
+            "instance": "64 vCPU, 416 GB",
+            "vcpu": 64,
+            "ram": 416,
+            "price_per_hour": 14.4288,
+            "reserved_1yr_per_hour": 12.9016,
+            "reserved_3yr_per_hour": 11.252224
+          },
+          {
+            "instance": "80 vCPU, 520 GB",
+            "vcpu": 80,
+            "ram": 520,
+            "price_per_hour": 18.036,
+            "reserved_1yr_per_hour": 16.127,
+            "reserved_3yr_per_hour": 14.06528
+          }
+        ],
+        "storage_per_gb_month": 0.187
+      }
+    },
     "network": {
       "egress_per_gb": 0.085,
       "load_balancer_hour": 0.025,
@@ -1127,7 +2145,7 @@
             "instance": "POP2-2C-8G",
             "vcpu": 2,
             "ram": 8,
-            "price_per_hour": 0.078674,
+            "price_per_hour": 0.078696,
             "price_per_hour_eur": 0.0735,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1138,7 +2156,7 @@
             "instance": "POP2-4C-16G",
             "vcpu": 4,
             "ram": 16,
-            "price_per_hour": 0.157349,
+            "price_per_hour": 0.157393,
             "price_per_hour_eur": 0.147,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1149,7 +2167,7 @@
             "instance": "POP2-8C-32G",
             "vcpu": 8,
             "ram": 32,
-            "price_per_hour": 0.310416,
+            "price_per_hour": 0.310503,
             "price_per_hour_eur": 0.29,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1160,7 +2178,7 @@
             "instance": "POP2-16C-64G",
             "vcpu": 16,
             "ram": 64,
-            "price_per_hour": 0.631536,
+            "price_per_hour": 0.631713,
             "price_per_hour_eur": 0.59,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1171,7 +2189,7 @@
             "instance": "POP2-32C-128G",
             "vcpu": 32,
             "ram": 128,
-            "price_per_hour": 1.263072,
+            "price_per_hour": 1.263427,
             "price_per_hour_eur": 1.18,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1184,7 +2202,7 @@
             "instance": "POP2-HM-2C-16G",
             "vcpu": 2,
             "ram": 16,
-            "price_per_hour": 0.110251,
+            "price_per_hour": 0.110282,
             "price_per_hour_eur": 0.103,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1195,7 +2213,7 @@
             "instance": "POP2-HM-4C-32G",
             "vcpu": 4,
             "ram": 32,
-            "price_per_hour": 0.220502,
+            "price_per_hour": 0.220564,
             "price_per_hour_eur": 0.206,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1206,7 +2224,7 @@
             "instance": "POP2-HM-8C-64G",
             "vcpu": 8,
             "ram": 64,
-            "price_per_hour": 0.441005,
+            "price_per_hour": 0.441129,
             "price_per_hour_eur": 0.412,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1217,7 +2235,7 @@
             "instance": "POP2-HM-16C-128G",
             "vcpu": 16,
             "ram": 128,
-            "price_per_hour": 0.88201,
+            "price_per_hour": 0.882257,
             "price_per_hour_eur": 0.824,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1228,7 +2246,7 @@
             "instance": "POP2-HM-32C-256G",
             "vcpu": 32,
             "ram": 256,
-            "price_per_hour": 1.76402,
+            "price_per_hour": 1.764514,
             "price_per_hour_eur": 1.6480000000000001,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1241,7 +2259,7 @@
             "instance": "POP2-HC-2C-4G",
             "vcpu": 2,
             "ram": 4,
-            "price_per_hour": 0.056945,
+            "price_per_hour": 0.056961,
             "price_per_hour_eur": 0.0532,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1252,7 +2270,7 @@
             "instance": "POP2-HC-4C-8G",
             "vcpu": 4,
             "ram": 8,
-            "price_per_hour": 0.113891,
+            "price_per_hour": 0.113923,
             "price_per_hour_eur": 0.1064,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1263,7 +2281,7 @@
             "instance": "POP2-HC-8C-16G",
             "vcpu": 8,
             "ram": 16,
-            "price_per_hour": 0.227781,
+            "price_per_hour": 0.227845,
             "price_per_hour_eur": 0.2128,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1274,7 +2292,7 @@
             "instance": "POP2-HC-16C-32G",
             "vcpu": 16,
             "ram": 32,
-            "price_per_hour": 0.455562,
+            "price_per_hour": 0.45569,
             "price_per_hour_eur": 0.4256,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1285,7 +2303,7 @@
             "instance": "POP2-HC-32C-64G",
             "vcpu": 32,
             "ram": 64,
-            "price_per_hour": 0.911125,
+            "price_per_hour": 0.91138,
             "price_per_hour_eur": 0.8512,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1305,7 +2323,7 @@
             "instance": "b3-8",
             "vcpu": 2,
             "ram": 8,
-            "price_per_hour": 0.054804,
+            "price_per_hour": 0.05482,
             "price_per_hour_eur": 0.0512,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1316,7 +2334,7 @@
             "instance": "b3-16",
             "vcpu": 4,
             "ram": 16,
-            "price_per_hour": 0.109502,
+            "price_per_hour": 0.109533,
             "price_per_hour_eur": 0.1023,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1327,7 +2345,7 @@
             "instance": "b3-32",
             "vcpu": 8,
             "ram": 32,
-            "price_per_hour": 0.219004,
+            "price_per_hour": 0.219065,
             "price_per_hour_eur": 0.2046,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1338,7 +2356,7 @@
             "instance": "b3-64",
             "vcpu": 16,
             "ram": 64,
-            "price_per_hour": 0.438008,
+            "price_per_hour": 0.438131,
             "price_per_hour_eur": 0.4092,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1349,7 +2367,7 @@
             "instance": "b3-128",
             "vcpu": 32,
             "ram": 128,
-            "price_per_hour": 0.876658,
+            "price_per_hour": 0.876904,
             "price_per_hour_eur": 0.819,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1362,7 +2380,7 @@
             "instance": "r3-16",
             "vcpu": 2,
             "ram": 16,
-            "price_per_hour": 0.070968,
+            "price_per_hour": 0.070987,
             "price_per_hour_eur": 0.0663,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1373,7 +2391,7 @@
             "instance": "r3-32",
             "vcpu": 4,
             "ram": 32,
-            "price_per_hour": 0.141721,
+            "price_per_hour": 0.141761,
             "price_per_hour_eur": 0.1324,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1384,7 +2402,7 @@
             "instance": "r3-64",
             "vcpu": 8,
             "ram": 64,
-            "price_per_hour": 0.283442,
+            "price_per_hour": 0.283521,
             "price_per_hour_eur": 0.2648,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1395,7 +2413,7 @@
             "instance": "r3-128",
             "vcpu": 16,
             "ram": 128,
-            "price_per_hour": 0.567312,
+            "price_per_hour": 0.567471,
             "price_per_hour_eur": 0.53,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1406,7 +2424,7 @@
             "instance": "r3-256",
             "vcpu": 32,
             "ram": 256,
-            "price_per_hour": 1.133554,
+            "price_per_hour": 1.133872,
             "price_per_hour_eur": 1.059,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1419,7 +2437,7 @@
             "instance": "c3-4",
             "vcpu": 2,
             "ram": 4,
-            "price_per_hour": 0.048917,
+            "price_per_hour": 0.048931,
             "price_per_hour_eur": 0.0457,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1430,7 +2448,7 @@
             "instance": "c3-8",
             "vcpu": 4,
             "ram": 8,
-            "price_per_hour": 0.097728,
+            "price_per_hour": 0.097755,
             "price_per_hour_eur": 0.0913,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1441,7 +2459,7 @@
             "instance": "c3-16",
             "vcpu": 8,
             "ram": 16,
-            "price_per_hour": 0.195348,
+            "price_per_hour": 0.195403,
             "price_per_hour_eur": 0.1825,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1452,7 +2470,7 @@
             "instance": "c3-32",
             "vcpu": 16,
             "ram": 32,
-            "price_per_hour": 0.390696,
+            "price_per_hour": 0.390806,
             "price_per_hour_eur": 0.365,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1463,7 +2481,7 @@
             "instance": "c3-64",
             "vcpu": 32,
             "ram": 64,
-            "price_per_hour": 0.781499,
+            "price_per_hour": 0.781718,
             "price_per_hour_eur": 0.7301,
             "windows_price_per_hour": null,
             "reserved_1yr_per_hour": null,
@@ -1478,30 +2496,30 @@
     "aws": {
       "compute": "automated",
       "storage": "automated",
-      "updated_at": "2026-12-21T12:26:52.804Z",
+      "updated_at": "2026-12-22T08:19:33.985Z",
       "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/using-the-aws-price-list-bulk-api.html"
     },
     "azure": {
       "compute": "automated",
       "storage": "automated",
-      "updated_at": "2026-12-21T12:26:52.804Z",
+      "updated_at": "2026-12-22T08:19:33.985Z",
       "url": "https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices"
     },
     "gcp": {
-      "compute": "automated",
+      "compute": "manual",
       "storage": "automated",
       "updated_at": "2026-12-21T12:26:52.804Z",
       "url": "https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list"
     },
     "scaleway": {
       "compute": "automated",
-      "updated_at": "2026-12-21T12:26:52.804Z",
+      "updated_at": "2026-12-22T08:19:33.985Z",
       "url": "https://www.scaleway.com/en/pricing/",
       "original_currency": "EUR"
     },
     "ovhcloud": {
       "compute": "automated",
-      "updated_at": "2026-12-21T12:26:52.804Z",
+      "updated_at": "2026-12-22T08:19:33.985Z",
       "url": "https://www.ovhcloud.com/en-ie/public-cloud/prices/",
       "original_currency": "EUR"
     }

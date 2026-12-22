@@ -105,6 +105,41 @@ const HETZNER = {
   },
 };
 
+// Managed databases: PostgreSQL and SQL Server Standard, one server without a standby.
+// 4 GB per vCPU (general) and the provider's larger memory ratio. SQL Server prices
+// include the licence.
+const SQL_MIN_LICENSED_VCPU = 4; // Microsoft's minimum per server, applied by AWS and Google
+const DATABASES = {
+  aws: {
+    sizes: { large: 2, xlarge: 4, '2xlarge': 8, '4xlarge': 16, '8xlarge': 32, '12xlarge': 48, '16xlarge': 64 },
+    postgresql: ['m8g', 'r8g'], // Arm, but AWS runs the database so nothing has to be rebuilt
+    sqlserver_standard: ['m7i', 'r7i'],
+  },
+  azure: {
+    postgresql: {
+      sizes: [2, 4, 8, 16, 32, 48, 64],
+      series: [
+        { name: 'D%ds v5', product: 'Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute', ramPerVcpu: 4 },
+        { name: 'E%ds v5', product: 'Azure Database for PostgreSQL Flexible Server Memory Optimized Edsv5 Series Compute', ramPerVcpu: 8 },
+      ],
+    },
+    // Memory per vCore from Microsoft's documentation of resource limits
+    sqlserver_standard: [
+      { name: 'Azure SQL %-vCore', product: 'SQL Database Single/Elastic Pool General Purpose - Compute Gen5', ramPerVcpu: 5.1, sizes: [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 80] },
+      { name: 'Azure SQL MI %-vCore premium', product: 'SQL Managed Instance General Purpose - Premium Series Compute', ramPerVcpu: 7, sizes: [4, 8, 16, 24, 32, 40, 64] },
+      { name: 'Azure SQL MI %-vCore memory optimized', product: 'SQL Managed Instance General Purpose - Premium Series Memory Optimized Compute', ramPerVcpu: 13.6, sizes: [4, 8, 16, 24, 32, 40, 64] },
+    ],
+  },
+  gcp: {
+    // Cloud SQL Enterprise edition: free choice of memory up to 6.5 GB per vCPU
+    sizes: [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64, 80],
+    ramPerVcpu: [4, 6.5],
+    // Committed use discounts, the same in every region. They do not apply to licences.
+    // https://docs.cloud.google.com/sql/docs/postgres/cud
+    commitment: { oneYear: 0.25, threeYears: 0.52 },
+  },
+};
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const log = (...a) => console.log(...a);
@@ -174,6 +209,37 @@ function windowsUpliftPercent(families) {
   return Math.round((ratios.reduce((a, b) => a + b, 0) / ratios.length) * 100);
 }
 
+/** A database size in pricing.json. Prices are per hour; the licence is the same with a commitment. */
+function databaseInstance(instance, vcpu, ram, price, oneYear, threeYears, licence = 0) {
+  const withLicence = (p) => (p == null ? null : round(p + licence));
+  return {
+    instance, vcpu, ram: round(ram, 1),
+    price_per_hour: withLicence(price),
+    reserved_1yr_per_hour: withLicence(oneYear),
+    reserved_3yr_per_hour: withLicence(threeYears),
+  };
+}
+
+/** Database prices must not stop the other prices from being updated. */
+async function databasesOrPrevious(label, fn) {
+  try {
+    return await fn();
+  } catch (e) {
+    log(`  ${label} databases: FAILED (${e.message}). Keeping previous values.`);
+    return null;
+  }
+}
+
+/** Replaces an engine only when both its sizes and its storage price were found. */
+export function mergeDatabases(prev, fresh) {
+  const out = { ...(prev || {}) };
+  for (const [engine, v] of Object.entries(fresh || {})) {
+    if (v?.instances?.length && v.storage_per_gb_month != null) out[engine] = v;
+    else log(`  No complete ${engine} prices found, keeping previous values.`);
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 // ── ECB exchange rates (EUR base) ───────────────────────────────────────────
 
 async function fetchEcbRates() {
@@ -191,6 +257,54 @@ async function fetchEcbRates() {
 }
 
 // ── AWS ─────────────────────────────────────────────────────────────────────
+
+async function fetchAwsDatabases() {
+  const base = 'https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws';
+  // Newer SQL Server types are listed without the licence, which has its own price list.
+  const perVcpu = {};
+  await streamAwsCsv(`${base}/AmazonRDSOCPULicenseFees/current/${AWS.region}/index.csv`, (r) => {
+    if (r['Database Edition'] === 'Standard' && r.TermType === 'OnDemand' && r.Unit === 'vCPU-Hour') perVcpu[r['License Type']] = Number(r.PricePerUnit);
+  });
+  if (!perVcpu.SQLServer || !perVcpu.Windows) throw new Error('no SQL Server or Windows licence price');
+
+  const found = { postgresql: {}, sqlserver_standard: {} };
+  const storage = {};
+  await streamAwsCsv(`${base}/AmazonRDS/current/${AWS.region}/index.csv`, (r) => {
+    if (r['Deployment Option'] !== 'Single-AZ') return;
+    const sql = r['Database Engine'] === 'SQL Server';
+    const engine = sql ? 'sqlserver_standard' : 'postgresql';
+    if (r['Product Family'] === 'Database Storage') {
+      if (r['Volume Type'] !== 'General Purpose-GP3' || !/GB-?Mo/i.test(r.Unit)) return;
+      if (r['Database Engine'] === 'PostgreSQL' || (sql && r['Database Edition'] === 'Standard')) storage[engine] = Number(r.PricePerUnit);
+      return;
+    }
+    if (r['Product Family'] !== 'Database Instance' || r.Unit !== 'Hrs' || !/InstanceUsage/.test(r.usageType)) return;
+    if (sql) {
+      if (r['Database Edition'] !== 'Standard' || r['License Model'] !== 'License included' || r['Unbundled Licensing'] !== 'TRUE') return;
+    } else if (r['Database Engine'] !== 'PostgreSQL') return;
+    const type = r['Instance Type'];
+    const e = (found[engine][type] ??= { ram: Number(String(r.Memory).replace(/[^\d.]/g, '')), licensed: Number(r.vCPU) });
+    const price = Number(r.PricePerUnit);
+    if (r.TermType === 'OnDemand') e.price = price;
+    else if (r.PurchaseOption === 'No Upfront') e[r.LeaseContractLength] = price;
+  });
+
+  const list = (engine) => DATABASES.aws[engine].flatMap((series) => Object.entries(DATABASES.aws.sizes).flatMap(([size, vcpu]) => {
+    const type = `db.${series}.${size}`;
+    const e = found[engine][type];
+    if (!e?.price) {
+      log(`  AWS: no ${engine} price for ${type}, skipped`);
+      return [];
+    }
+    // From 2xlarge, hyper-threading is off for SQL Server: half the vCPUs are licensed on the same hardware.
+    const licence = engine === 'postgresql' ? 0 : Math.max(SQL_MIN_LICENSED_VCPU, e.licensed) * (perVcpu.SQLServer + perVcpu.Windows);
+    return [databaseInstance(type, vcpu, e.ram, e.price, e['1yr'], e['3yr'], licence)];
+  }));
+  return {
+    postgresql: { service: 'Amazon RDS for PostgreSQL', instances: list('postgresql'), storage_per_gb_month: storage.postgresql },
+    sqlserver_standard: { service: 'Amazon RDS for SQL Server Standard', instances: list('sqlserver_standard'), storage_per_gb_month: storage.sqlserver_standard },
+  };
+}
 
 async function fetchAws() {
   const wanted = new Map();
@@ -270,6 +384,7 @@ async function fetchAws() {
   }
   return {
     families,
+    databases: await databasesOrPrevious('AWS', fetchAwsDatabases),
     storage: {
       block_gp: storage.gp3 && { type: 'gp3', price_per_gb_month: storage.gp3 },
       block_high_perf: storage.io2 && { type: 'io2', price_per_gb_month: storage.io2 },
@@ -304,6 +419,45 @@ function azureShape(sku) {
   const vcpu = Number(m[2]);
   const ramPerVcpu = m[3] ? 2 : { D: 4, E: 8, F: 2 }[m[1]];
   return { vcpu, ram: vcpu * ramPerVcpu };
+}
+
+async function fetchAzureDatabases() {
+  const perVcore = async (product, region = AZURE.region) => {
+    const items = (await azureQuery(`productName eq '${product}' and armRegionName eq '${region}' and skuName eq 'vCore'`)).filter((i) => i.meterName === 'vCore');
+    const years = (term, n) => {
+      const r = items.find((i) => i.type === 'Reservation' && i.reservationTerm === term);
+      return r ? r.retailPrice / (HOURS_PER_YEAR * n) : null;
+    };
+    const price = items.find((i) => i.type === 'Consumption')?.retailPrice;
+    if (!price) throw new Error(`no price for ${product}`);
+    return { price, oneYear: years('1 Year', 1), threeYears: years('3 Years', 3) };
+  };
+  const times = (p, n) => (p == null ? null : p * n);
+  const sizes = async ({ name, product, ramPerVcpu, sizes: list }, licence = 0) => {
+    const p = await perVcore(product);
+    return list.map((n) => databaseInstance(name.replace('%', n), n, n * ramPerVcpu, n * p.price, times(p.oneYear, n), times(p.threeYears, n), n * licence));
+  };
+  const storage = async (filter, meter) =>
+    (await azureQuery(`${filter} and armRegionName eq '${AZURE.region}'`)).find((i) => i.type === 'Consumption' && i.meterName === meter)?.retailPrice;
+
+  const { postgresql, sqlserver_standard } = DATABASES.azure;
+  const licence = (await perVcore('SQL Database Single/Elastic Pool General Purpose - SQL License', 'Global')).price;
+  const pg = [];
+  for (const s of postgresql.series) pg.push(...(await sizes({ ...s, sizes: postgresql.sizes })));
+  const sql = [];
+  for (const s of sqlserver_standard) sql.push(...(await sizes(s, licence)));
+  return {
+    postgresql: {
+      service: 'Azure Database for PostgreSQL',
+      instances: pg,
+      storage_per_gb_month: await storage("productName eq 'Azure Database for PostgreSQL Flex Server Storage'", 'Storage Data Stored'),
+    },
+    sqlserver_standard: {
+      service: 'Azure SQL, General Purpose',
+      instances: sql,
+      storage_per_gb_month: await storage("productName eq 'SQL Database Single/Elastic Pool General Purpose - Storage'", 'General Purpose Data Stored'),
+    },
+  };
 }
 
 async function fetchAzure() {
@@ -368,6 +522,7 @@ async function fetchAzure() {
 
   return {
     families,
+    databases: await databasesOrPrevious('Azure', fetchAzureDatabases),
     storage: {
       file_standard: filesHot && { type: 'files_hot_lrs', price_per_gb_month: filesHot.retailPrice },
       file_infrequent: filesCool && { type: 'files_cool_lrs', price_per_gb_month: filesCool.retailPrice },
@@ -387,6 +542,52 @@ async function fetchAzure() {
 }
 
 // ── Google Cloud (needs GCP_API_KEY) ────────────────────────────────────────
+
+/** Database sizes from Cloud SQL's prices per vCPU-hour, GiB-hour and licensed core-hour */
+export function gcpDatabases({ vcpu, ram, licence, storagePerMonth }) {
+  const { sizes, ramPerVcpu, commitment } = DATABASES.gcp;
+  const list = (withLicence) => ramPerVcpu.flatMap((ratio) => sizes.map((n) => {
+    const price = n * vcpu + n * ratio * ram;
+    return databaseInstance(`${n} vCPU, ${n * ratio} GB`, n, n * ratio, price, price * (1 - commitment.oneYear), price * (1 - commitment.threeYears),
+      withLicence ? Math.max(SQL_MIN_LICENSED_VCPU, n) * licence : 0);
+  }));
+  return {
+    postgresql: { service: 'Cloud SQL for PostgreSQL', instances: list(false), storage_per_gb_month: storagePerMonth },
+    sqlserver_standard: { service: 'Cloud SQL for SQL Server Standard', instances: licence ? list(true) : [], storage_per_gb_month: storagePerMonth },
+  };
+}
+
+async function fetchGcpDatabases(apiKey, unitPrice) {
+  const api = 'https://cloudbilling.googleapis.com/v1';
+  const { services = [] } = await getJson(`${api}/services?key=${apiKey}&pageSize=5000`);
+  const service = services.find((s) => /^Cloud SQL$/i.test(s.displayName));
+  if (!service) throw new Error('no Cloud SQL service');
+  const skus = [];
+  let token = '';
+  do {
+    const page = await getJson(`${api}/${service.name}/skus?key=${apiKey}&currencyCode=USD&pageSize=5000${token ? `&pageToken=${token}` : ''}`);
+    skus.push(...(page.skus || []));
+    token = page.nextPageToken;
+  } while (token);
+  const inRegion = skus.filter((s) => s.serviceRegions?.includes(GCP.region));
+  const find = (list, re) => list.find((s) => re.test(s.description));
+  const cpu = find(inRegion, /^Cloud SQL for PostgreSQL: Zonal - vCPU in/i);
+  const ram = find(inRegion, /^Cloud SQL for PostgreSQL: Zonal - RAM in/i);
+  const disk = find(inRegion, /^Cloud SQL for PostgreSQL: Zonal - Standard storage in/i);
+  const licence = skus.find((s) => /SQL Server/i.test(s.description) && /Standard/i.test(s.description) && /licen[cs]/i.test(s.description));
+  if (!cpu || !ram || !disk || !licence) {
+    for (const s of [...inRegion, ...skus.filter((x) => /licen[cs]/i.test(x.description))].filter((x) => /PostgreSQL|licen[cs]/i.test(x.description)).slice(0, 80)) log(`    ${s.description}`);
+    throw new Error(`missing ${Object.entries({ cpu, ram, disk, licence }).filter(([, v]) => !v).map(([k]) => k).join(', ')}`);
+  }
+  for (const s of [cpu, ram, disk, licence]) log(`  GCP: ${s.description} = ${unitPrice(s)} per ${s.pricingInfo?.[0]?.pricingExpression?.usageUnit}`);
+  const diskPrice = unitPrice(disk);
+  return gcpDatabases({
+    vcpu: unitPrice(cpu),
+    ram: unitPrice(ram),
+    licence: unitPrice(licence),
+    storagePerMonth: /h$/i.test(disk.pricingInfo[0].pricingExpression.usageUnit) ? round(diskPrice * 730) : diskPrice,
+  });
+}
 
 const GCP_COMPUTE_SERVICE = '6F81-5844-456A';
 
@@ -476,6 +677,7 @@ async function fetchGcp(apiKey) {
   const snapArchive = find(/^Storage PD Archive Snapshot in /i) ?? find(/Archive Snapshot/i);
   return {
     families,
+    databases: await databasesOrPrevious('GCP', () => fetchGcpDatabases(apiKey, unitPrice)),
     storage: {
       block_standard: { type: 'balanced_pd', price_per_gb_month: pd(/^Balanced PD Capacity in/i) },
       block_high_perf: { type: 'ssd_pd', price_per_gb_month: pd(/^SSD backed PD Capacity in/i) },
@@ -599,7 +801,7 @@ async function main() {
     generated_at: now,
     currency: 'USD',
     notes:
-      'Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). network, managed_services and fields marked manual are maintained by hand.',
+      'Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. databases: managed databases on one server without a standby, SQL Server with the licence included; vcpu is the size of the server, not the number of licences. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). network, managed_services and fields marked manual are maintained by hand.',
     regions: prev.regions ?? { primary: 'northern-europe' },
   };
 
@@ -619,6 +821,7 @@ async function main() {
         region_name: extra.regionName,
         compute: data.families,
         storage: mergeStorage(p.storage, data.storage),
+        databases: mergeDatabases(p.databases, data.databases),
         network: p.network ?? null,
         managed_services: p.managed_services ?? null,
         software: {
@@ -714,7 +917,7 @@ async function main() {
   log(`\nWrote ${path.relative(process.cwd(), OUT)}`);
 }
 
-main().catch((e) => {
+if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch((e) => {
   console.error(e);
   process.exit(1);
 });

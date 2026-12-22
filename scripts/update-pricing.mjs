@@ -717,8 +717,8 @@ async function fetchGcp(apiKey) {
       const gkeSkus = (await getJson(`https://cloudbilling.googleapis.com/v1/${gke.name}/skus?key=${apiKey}&currencyCode=USD&pageSize=5000`)).skus || [];
       const cluster = gkeSkus.find((x) => /^Regional Kubernetes Clusters$/i.test(x.description));
       if (cluster) kubernetes = unitPrice(cluster);
-      else log(`  GCP: no cluster fee among: ${gkeSkus.map((x) => x.description).filter((d) => /cluster/i.test(d)).slice(0, 30).join('; ')}`);
     }
+    log(kubernetes ? `  GCP: Kubernetes cluster fee ${kubernetes} per hour` : "  GCP: no Kubernetes cluster fee found, keeping previous value");
     const fs = services.services?.find((s) => /^Cloud Filestore$/i.test(s.displayName));
     if (fs) {
       const fsSkus = (await getJson(`https://cloudbilling.googleapis.com/v1/${fs.name}/skus?key=${apiKey}&currencyCode=USD&pageSize=5000`)).skus || [];

@@ -23,6 +23,7 @@ Varje leverantör har samma sektioner:
 | `databases.postgresql` / `.sqlserver_standard` | `{ service, instances, storage_per_gb_month }`, licensen ingår för SQL Server. Se README. | per timme, per GB och månad |
 | `network` | `egress_per_gb`, `load_balancer_hour`, `cdn_per_gb` | |
 | `managed_services` | `managed_database_hour`, `kubernetes_cluster_hour` | per timme |
+| `compute.burstable` | Som `compute.general`, plus `baseline_vcpu`: vCPU som ingår dygnet runt | pris per timme |
 | `software.windows_license_uplift_percent` | Påslag i procent för Windows-licens | % |
 
 Valuta anges inte i filen. Priserna ser ut att vara i USD, on-demand och Linux. Bekräfta med användaren innan något byggs som förutsätter det.
@@ -30,7 +31,7 @@ Valuta anges inte i filen. Priserna ser ut att vara i USD, on-demand och Linux. 
 ### Kända inkonsekvenser att hantera
 
 - **Lagringsnycklarna skiljer sig mellan leverantörerna.** AWS har `block_gp`, `block_high_perf`, `object_standard` och `archive`. Azure har `block_standard`, `block_premium`, `object_hot` och `archive`. GCP har `block_standard`, `block_high_perf`, `object_standard` och `archive`. Kod som jämför leverantörer behöver en mappning till gemensamma kategorier (standardblock, högpresterande block, objekt, arkiv), eller så normaliseras nycklarna i JSON-filen. Fråga användaren innan nycklar byts.
-- **GCP:s `compute` har bara en instans** (`c2-standard-4`), medan AWS och Azure har två. Jämförelser ska hantera att en storlek saknas.
+- **GCP:** serierna N2, N2D och E2. N4 och N4D kräver Hyperdisk, som inte prissätts, och är därför inte med.
 - Priserna är ungefärliga och manuellt inlagda. Uppdatera dem inte från minnet. Hämta dem från leverantörernas prissidor eller pris-API:er när det behövs, och skriv i commit-meddelandet när de hämtades.
 
 ## Konventioner

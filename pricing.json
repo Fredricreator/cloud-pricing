@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-22T08:24:07.818Z",
+  "generated_at": "2026-12-22T08:50:09.810Z",
   "currency": "USD",
-  "notes": "Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. databases: managed databases on one server without a standby, SQL Server with the licence included; vcpu is the size of the server, not the number of licences. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). network, managed_services and fields marked manual are maintained by hand.",
+  "notes": "Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. databases: managed databases on one server without a standby, SQL Server with the licence included; vcpu is the size of the server, not the number of licences. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). compute.burstable: small machines that only run at full speed for short periods; baseline_vcpu is what they can use round the clock. network, managed_database_hour and fields marked manual are maintained by hand.",
   "regions": {
     "primary": "northern-europe"
   },
@@ -350,6 +350,63 @@
           "reserved_1yr_per_hour": 0.96074,
           "reserved_3yr_per_hour": 0.65863,
           "price_per_hour": 1.45236,
+          "spot_per_hour": null
+        }
+      ],
+      "burstable": [
+        {
+          "instance": "t3.micro",
+          "vcpu": 2,
+          "ram": 1,
+          "windows_price_per_hour": 0.02,
+          "reserved_1yr_per_hour": 0.0068,
+          "reserved_3yr_per_hour": 0.0047,
+          "price_per_hour": 0.0108,
+          "baseline_vcpu": 0.2,
+          "spot_per_hour": null
+        },
+        {
+          "instance": "t3.small",
+          "vcpu": 2,
+          "ram": 2,
+          "windows_price_per_hour": 0.04,
+          "reserved_1yr_per_hour": 0.0136,
+          "reserved_3yr_per_hour": 0.0093,
+          "price_per_hour": 0.0216,
+          "baseline_vcpu": 0.4,
+          "spot_per_hour": null
+        },
+        {
+          "instance": "t3.medium",
+          "vcpu": 2,
+          "ram": 4,
+          "windows_price_per_hour": 0.0616,
+          "reserved_1yr_per_hour": 0.0272,
+          "reserved_3yr_per_hour": 0.0187,
+          "price_per_hour": 0.0432,
+          "baseline_vcpu": 0.4,
+          "spot_per_hour": null
+        },
+        {
+          "instance": "t3.large",
+          "vcpu": 2,
+          "ram": 8,
+          "reserved_1yr_per_hour": 0.0544,
+          "reserved_3yr_per_hour": 0.0373,
+          "price_per_hour": 0.0864,
+          "windows_price_per_hour": 0.114,
+          "baseline_vcpu": 0.6,
+          "spot_per_hour": null
+        },
+        {
+          "instance": "t3.xlarge",
+          "vcpu": 4,
+          "ram": 16,
+          "reserved_1yr_per_hour": 0.1089,
+          "reserved_3yr_per_hour": 0.0746,
+          "price_per_hour": 0.1728,
+          "windows_price_per_hour": 0.2464,
+          "baseline_vcpu": 1.6,
           "spot_per_hour": null
         }
       ]
@@ -933,6 +990,63 @@
           "reserved_3yr_per_hour": 0.522869,
           "spot_per_hour": 0.254285
         }
+      ],
+      "burstable": [
+        {
+          "instance": "B2ats v2",
+          "vcpu": 2,
+          "ram": 1,
+          "baseline_vcpu": 0.4,
+          "price_per_hour": 0.00972,
+          "windows_price_per_hour": 0.0189,
+          "reserved_1yr_per_hour": 0.005708,
+          "reserved_3yr_per_hour": 0.003691,
+          "spot_per_hour": 0.008748
+        },
+        {
+          "instance": "B2als v2",
+          "vcpu": 2,
+          "ram": 4,
+          "baseline_vcpu": 0.6,
+          "price_per_hour": 0.0389,
+          "windows_price_per_hour": 0.0481,
+          "reserved_1yr_per_hour": 0.022945,
+          "reserved_3yr_per_hour": 0.014764,
+          "spot_per_hour": 0.03501
+        },
+        {
+          "instance": "B2as v2",
+          "vcpu": 2,
+          "ram": 8,
+          "baseline_vcpu": 0.8,
+          "price_per_hour": 0.0778,
+          "windows_price_per_hour": 0.087,
+          "reserved_1yr_per_hour": 0.04589,
+          "reserved_3yr_per_hour": 0.029566,
+          "spot_per_hour": 0.07002
+        },
+        {
+          "instance": "B4als v2",
+          "vcpu": 4,
+          "ram": 8,
+          "baseline_vcpu": 1.2,
+          "price_per_hour": 0.138,
+          "windows_price_per_hour": 0.156,
+          "reserved_1yr_per_hour": 0.081279,
+          "reserved_3yr_per_hour": 0.052359,
+          "spot_per_hour": 0.1242
+        },
+        {
+          "instance": "B4as v2",
+          "vcpu": 4,
+          "ram": 16,
+          "baseline_vcpu": 1.6,
+          "price_per_hour": 0.156,
+          "windows_price_per_hour": 0.174,
+          "reserved_1yr_per_hour": 0.091781,
+          "reserved_3yr_per_hour": 0.059094,
+          "spot_per_hour": 0.1404
+        }
       ]
     },
     "storage": {
@@ -1422,6 +1536,56 @@
           "reserved_1yr_per_hour": 0.937568,
           "reserved_3yr_per_hour": 0.669728,
           "spot_per_hour": 0.854592
+        },
+        {
+          "instance": "e2-standard-2",
+          "vcpu": 2,
+          "ram": 8,
+          "price_per_hour": 0.073778,
+          "windows_price_per_hour": 0.165778,
+          "reserved_1yr_per_hour": 0.04648,
+          "reserved_3yr_per_hour": 0.0332,
+          "spot_per_hour": 0.023336
+        },
+        {
+          "instance": "e2-standard-4",
+          "vcpu": 4,
+          "ram": 16,
+          "price_per_hour": 0.147555,
+          "windows_price_per_hour": 0.331555,
+          "reserved_1yr_per_hour": 0.09296,
+          "reserved_3yr_per_hour": 0.0664,
+          "spot_per_hour": 0.046672
+        },
+        {
+          "instance": "e2-standard-8",
+          "vcpu": 8,
+          "ram": 32,
+          "price_per_hour": 0.29511,
+          "windows_price_per_hour": 0.66311,
+          "reserved_1yr_per_hour": 0.185919,
+          "reserved_3yr_per_hour": 0.1328,
+          "spot_per_hour": 0.093344
+        },
+        {
+          "instance": "e2-standard-16",
+          "vcpu": 16,
+          "ram": 64,
+          "price_per_hour": 0.59022,
+          "windows_price_per_hour": 1.32622,
+          "reserved_1yr_per_hour": 0.371839,
+          "reserved_3yr_per_hour": 0.265599,
+          "spot_per_hour": 0.186688
+        },
+        {
+          "instance": "e2-standard-32",
+          "vcpu": 32,
+          "ram": 128,
+          "price_per_hour": 1.180441,
+          "windows_price_per_hour": 2.652441,
+          "reserved_1yr_per_hour": 0.743678,
+          "reserved_3yr_per_hour": 0.531198,
+          "spot_per_hour": 0.373376
         }
       ],
       "memory": [
@@ -1524,6 +1688,46 @@
           "reserved_1yr_per_hour": 1.264736,
           "reserved_3yr_per_hour": 0.903456,
           "spot_per_hour": 1.152704
+        },
+        {
+          "instance": "e2-highmem-2",
+          "vcpu": 2,
+          "ram": 16,
+          "price_per_hour": 0.099523,
+          "windows_price_per_hour": 0.191523,
+          "reserved_1yr_per_hour": 0.062699,
+          "reserved_3yr_per_hour": 0.044785,
+          "spot_per_hour": 0.031472
+        },
+        {
+          "instance": "e2-highmem-4",
+          "vcpu": 4,
+          "ram": 32,
+          "price_per_hour": 0.199046,
+          "windows_price_per_hour": 0.383046,
+          "reserved_1yr_per_hour": 0.125399,
+          "reserved_3yr_per_hour": 0.089571,
+          "spot_per_hour": 0.062944
+        },
+        {
+          "instance": "e2-highmem-8",
+          "vcpu": 8,
+          "ram": 64,
+          "price_per_hour": 0.398091,
+          "windows_price_per_hour": 0.766091,
+          "reserved_1yr_per_hour": 0.250798,
+          "reserved_3yr_per_hour": 0.179141,
+          "spot_per_hour": 0.125888
+        },
+        {
+          "instance": "e2-highmem-16",
+          "vcpu": 16,
+          "ram": 128,
+          "price_per_hour": 0.796183,
+          "windows_price_per_hour": 1.532183,
+          "reserved_1yr_per_hour": 0.501595,
+          "reserved_3yr_per_hour": 0.358282,
+          "spot_per_hour": 0.251776
         }
       ],
       "compute": [
@@ -1626,6 +1830,91 @@
           "reserved_1yr_per_hour": 0.692192,
           "reserved_3yr_per_hour": 0.494432,
           "spot_per_hour": 0.631008
+        },
+        {
+          "instance": "e2-highcpu-2",
+          "vcpu": 2,
+          "ram": 2,
+          "price_per_hour": 0.054469,
+          "windows_price_per_hour": 0.146469,
+          "reserved_1yr_per_hour": 0.034315,
+          "reserved_3yr_per_hour": 0.024511,
+          "spot_per_hour": 0.017234
+        },
+        {
+          "instance": "e2-highcpu-4",
+          "vcpu": 4,
+          "ram": 4,
+          "price_per_hour": 0.108937,
+          "windows_price_per_hour": 0.292937,
+          "reserved_1yr_per_hour": 0.06863,
+          "reserved_3yr_per_hour": 0.049022,
+          "spot_per_hour": 0.034468
+        },
+        {
+          "instance": "e2-highcpu-8",
+          "vcpu": 8,
+          "ram": 8,
+          "price_per_hour": 0.217874,
+          "windows_price_per_hour": 0.585874,
+          "reserved_1yr_per_hour": 0.137261,
+          "reserved_3yr_per_hour": 0.098043,
+          "spot_per_hour": 0.068936
+        },
+        {
+          "instance": "e2-highcpu-16",
+          "vcpu": 16,
+          "ram": 16,
+          "price_per_hour": 0.435749,
+          "windows_price_per_hour": 1.171749,
+          "reserved_1yr_per_hour": 0.274522,
+          "reserved_3yr_per_hour": 0.196087,
+          "spot_per_hour": 0.137872
+        },
+        {
+          "instance": "e2-highcpu-32",
+          "vcpu": 32,
+          "ram": 32,
+          "price_per_hour": 0.871498,
+          "windows_price_per_hour": 2.343498,
+          "reserved_1yr_per_hour": 0.549043,
+          "reserved_3yr_per_hour": 0.392174,
+          "spot_per_hour": 0.275744
+        }
+      ],
+      "burstable": [
+        {
+          "instance": "e2-micro",
+          "vcpu": 2,
+          "ram": 1,
+          "baseline_vcpu": 0.25,
+          "price_per_hour": 0.009222,
+          "windows_price_per_hour": 0.101222,
+          "reserved_1yr_per_hour": 0.00581,
+          "reserved_3yr_per_hour": 0.00415,
+          "spot_per_hour": 0.002917
+        },
+        {
+          "instance": "e2-small",
+          "vcpu": 2,
+          "ram": 2,
+          "baseline_vcpu": 0.5,
+          "price_per_hour": 0.018444,
+          "windows_price_per_hour": 0.110444,
+          "reserved_1yr_per_hour": 0.01162,
+          "reserved_3yr_per_hour": 0.0083,
+          "spot_per_hour": 0.005834
+        },
+        {
+          "instance": "e2-medium",
+          "vcpu": 2,
+          "ram": 4,
+          "baseline_vcpu": 1,
+          "price_per_hour": 0.036889,
+          "windows_price_per_hour": 0.128889,
+          "reserved_1yr_per_hour": 0.02324,
+          "reserved_3yr_per_hour": 0.0166,
+          "spot_per_hour": 0.011668
         }
       ]
     },
@@ -2131,7 +2420,7 @@
       "kubernetes_cluster_hour": 0.1
     },
     "software": {
-      "windows_license_uplift_percent": 95
+      "windows_license_uplift_percent": 107
     }
   },
   "european": {
@@ -2496,30 +2785,30 @@
     "aws": {
       "compute": "automated",
       "storage": "automated",
-      "updated_at": "2026-12-22T08:24:07.818Z",
+      "updated_at": "2026-12-22T08:50:09.810Z",
       "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/using-the-aws-price-list-bulk-api.html"
     },
     "azure": {
       "compute": "automated",
       "storage": "automated",
-      "updated_at": "2026-12-22T08:24:07.818Z",
+      "updated_at": "2026-12-22T08:50:09.810Z",
       "url": "https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices"
     },
     "gcp": {
       "compute": "automated",
       "storage": "automated",
-      "updated_at": "2026-12-22T08:24:07.818Z",
+      "updated_at": "2026-12-22T08:50:09.810Z",
       "url": "https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list"
     },
     "scaleway": {
       "compute": "automated",
-      "updated_at": "2026-12-22T08:24:07.818Z",
+      "updated_at": "2026-12-22T08:50:09.810Z",
       "url": "https://www.scaleway.com/en/pricing/",
       "original_currency": "EUR"
     },
     "ovhcloud": {
       "compute": "automated",
-      "updated_at": "2026-12-22T08:24:07.818Z",
+      "updated_at": "2026-12-22T08:50:09.810Z",
       "url": "https://www.ovhcloud.com/en-ie/public-cloud/prices/",
       "original_currency": "EUR"
     }

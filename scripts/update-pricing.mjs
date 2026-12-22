@@ -31,6 +31,29 @@ const HOURS_PER_YEAR = 8760;
 // cover the user's vCPU and RAM requirement. New series are added last in each
 // family. All are x86: Arm servers cost less but need software built for Arm.
 
+// Small machines that only run at full speed for short periods (compute.burstable).
+// `baseline` is the share of each vCPU that is included round the clock, from the
+// providers' documentation. The app must check it before it chooses one.
+const BURSTABLE = {
+  // https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html
+  aws: { 't3.micro': 0.1, 't3.small': 0.2, 't3.medium': 0.2, 't3.large': 0.3, 't3.xlarge': 0.4 },
+  // https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/basv2-series
+  azure: [
+    { sku: 'Standard_B2ats_v2', vcpu: 2, ram: 1, baseline: 0.2 },
+    { sku: 'Standard_B2als_v2', vcpu: 2, ram: 4, baseline: 0.3 },
+    { sku: 'Standard_B2as_v2', vcpu: 2, ram: 8, baseline: 0.4 },
+    { sku: 'Standard_B4als_v2', vcpu: 4, ram: 8, baseline: 0.3 },
+    { sku: 'Standard_B4as_v2', vcpu: 4, ram: 16, baseline: 0.4 },
+  ],
+  // Priced as the included share of the vCPUs plus the memory, at E2 prices.
+  // https://docs.cloud.google.com/compute/docs/general-purpose-machines#e2-shared-core
+  gcp: [
+    { instance: 'e2-micro', vcpu: 2, ram: 1, baseline: 0.125 },
+    { instance: 'e2-small', vcpu: 2, ram: 2, baseline: 0.25 },
+    { instance: 'e2-medium', vcpu: 2, ram: 4, baseline: 0.5 },
+  ],
+};
+
 const AWS = {
   region: 'eu-north-1',
   regionName: 'Stockholm',
@@ -71,6 +94,8 @@ const GCP = {
   series: [
     { prefix: 'n2', sku: 'N2' },
     { prefix: 'n2d', sku: 'N2D AMD', optional: true },
+    // Largest e2-highmem has 16 vCPU. N4 and N4D are left out: they need Hyperdisk, which we do not price.
+    { prefix: 'e2', sku: 'E2', optional: true, maxVcpu: { memory: 16 } },
   ],
 };
 
@@ -209,8 +234,8 @@ function emptyFamilies() {
   return { general: [], memory: [], compute: [] };
 }
 
-function windowsUpliftPercent(families) {
-  const ratios = Object.values(families)
+function windowsUpliftPercent({ general, memory, compute }) {
+  const ratios = [general, memory, compute]
     .flat()
     .filter((i) => i.windows_price_per_hour && i.price_per_hour)
     .map((i) => i.windows_price_per_hour / i.price_per_hour - 1);
@@ -318,6 +343,7 @@ async function fetchAwsDatabases() {
 async function fetchAws() {
   const wanted = new Map();
   for (const [fam, list] of Object.entries(AWS.families)) for (const t of list) wanted.set(t, fam);
+  for (const t of Object.keys(BURSTABLE.aws)) wanted.set(t, 'burstable');
   const inst = {};
   const storage = {};
   const base = `https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws`;
@@ -385,15 +411,21 @@ async function fetchAws() {
     if (/for Standard-Infrequent Access storage/i.test(d)) efsIa = Number(r.PricePerUnit);
   });
 
-  const families = emptyFamilies();
+  let kubernetes = null;
+  await streamAwsCsv(`${base}/AmazonEKS/current/${AWS.region}/index.csv`, (r) => {
+    if (r.TermType === 'OnDemand' && /AmazonEKS-Hours:perCluster$/.test(r.usageType)) kubernetes = Number(r.PricePerUnit);
+  });
+
+  const families = { ...emptyFamilies(), burstable: [] };
   for (const [type, fam] of wanted) {
     const e = inst[type];
-    if (e?.price_per_hour) families[fam].push({ ...e, spot_per_hour: null });
+    if (e?.price_per_hour) families[fam].push({ ...e, ...(fam === 'burstable' && { baseline_vcpu: round(e.vcpu * BURSTABLE.aws[type]) }), spot_per_hour: null });
     else log(`  AWS: no on-demand Linux price for ${type}, skipped`);
   }
   return {
     families,
     databases: await databasesOrPrevious('AWS', fetchAwsDatabases),
+    kubernetes,
     storage: {
       block_gp: storage.gp3 && { type: 'gp3', price_per_gb_month: storage.gp3 },
       block_high_perf: storage.io2 && { type: 'io2', price_per_gb_month: storage.io2 },
@@ -470,29 +502,32 @@ async function fetchAzureDatabases() {
 }
 
 async function fetchAzure() {
-  const families = emptyFamilies();
-  for (const [fam, skus] of Object.entries(AZURE.families)) {
+  const families = { ...emptyFamilies(), burstable: [] };
+  const small = new Map(BURSTABLE.azure.map((b) => [b.sku, b]));
+  for (const [fam, skus] of Object.entries({ ...AZURE.families, burstable: [...small.keys()] })) {
     for (const sku of skus) {
       const items = await azureQuery(
         `serviceName eq 'Virtual Machines' and armRegionName eq '${AZURE.region}' and armSkuName eq '${sku}'`,
       );
-      const plain = items.filter((i) => !/Spot|Low Priority/.test(i.skuName) && i.unitOfMeasure === '1 Hour');
+      // "Cloud Services" is another product with the same sizes, at the Windows price
+      const plain = items.filter((i) => !/Spot|Low Priority/.test(i.skuName) && !/Cloud Services/.test(i.productName) && i.unitOfMeasure === '1 Hour');
       const linux = plain.find((i) => i.type === 'Consumption' && !/Windows/.test(i.productName));
       const windows = plain.find((i) => i.type === 'Consumption' && /Windows/.test(i.productName));
-      const spot = items.find((i) => i.type === 'Consumption' && /Spot/.test(i.skuName) && !/Windows/.test(i.productName));
+      const spot = items.find((i) => i.type === 'Consumption' && /Spot/.test(i.skuName) && !/Windows|Cloud Services/.test(i.productName));
       const reservation = (term, years) => {
         const r = items.find((i) => i.type === 'Reservation' && i.reservationTerm === term);
         return r ? r.retailPrice / (HOURS_PER_YEAR * years) : null;
       };
-      const shape = azureShape(sku);
+      const shape = small.get(sku) ?? azureShape(sku);
       if (!linux || !shape) {
         log(`  Azure: no Linux price for ${sku}, skipped`);
         continue;
       }
       families[fam].push({
-        instance: sku.replace('Standard_', '').replace(/(\d+)(a?l?s)_v(\d)/, '$1$2 v$3'),
+        instance: sku.replace('Standard_', '').replace(/(\d+)(a?[lt]?s)_v(\d)/, '$1$2 v$3'),
         vcpu: shape.vcpu,
         ram: shape.ram,
+        ...(shape.baseline && { baseline_vcpu: round(shape.vcpu * shape.baseline) }),
         price_per_hour: linux.retailPrice,
         windows_price_per_hour: windows?.retailPrice ?? null,
         reserved_1yr_per_hour: round(reservation('1 Year', 1)),
@@ -529,8 +564,14 @@ async function fetchAzure() {
   const backupArchive = backupItems.find((i) => i.meterName === 'Archive LRS Data Stored');
   const vmInstance = backupItems.find((i) => i.meterName === 'Azure VM Protected Instance');
 
+  // Standard tier, with an uptime guarantee. The free tier has none.
+  const aks = (await azureQuery(`serviceName eq 'Azure Kubernetes Service' and armRegionName eq '${AZURE.region}'`)).find(
+    (i) => i.type === 'Consumption' && i.meterName === 'Standard Uptime SLA',
+  );
+
   return {
     families,
+    kubernetes: aks?.retailPrice,
     databases: await databasesOrPrevious('Azure', fetchAzureDatabases),
     storage: {
       file_standard: filesHot && { type: 'files_hot_lrs', price_per_gb_month: filesHot.retailPrice },
@@ -617,8 +658,8 @@ async function fetchGcp(apiKey) {
     return s ? unitPrice(s) : null;
   };
 
-  const families = emptyFamilies();
-  for (const { prefix, sku: s, optional } of GCP.series) {
+  const families = { ...emptyFamilies(), burstable: [] };
+  for (const { prefix, sku: s, optional, maxVcpu = {} } of GCP.series) {
     const core = find(new RegExp(`^${s} Instance Core running in`, 'i'));
     const ram = find(new RegExp(`^${s} Instance Ram running in`, 'i'));
     const c1 = find(new RegExp(`^Commitment v1: ${s} Cpu in .* for 1 Year`, 'i'));
@@ -632,12 +673,20 @@ async function fetchGcp(apiKey) {
       log(`  GCP: no ${s} core/RAM price in ${GCP.region}, skipped`);
       continue;
     }
-    for (const [fam, cfg] of Object.entries(GCP.families)) for (const [vcpu, gb] of cfg.shapes) {
-      const price = (c, r) => (c == null || r == null ? null : round(vcpu * c + gb * r));
+    const sizes = Object.entries(GCP.families).flatMap(([fam, cfg]) =>
+      cfg.shapes
+        .filter(([vcpu]) => vcpu <= (maxVcpu[fam] ?? Infinity))
+        .map(([vcpu, ram]) => ({ fam, instance: `${prefix}-${cfg.type}-${vcpu}`, vcpu, ram, paidVcpu: vcpu })));
+    if (prefix === 'e2') {
+      for (const { baseline, ...size } of BURSTABLE.gcp) {
+        const paidVcpu = size.vcpu * baseline;
+        sizes.push({ fam: 'burstable', ...size, paidVcpu, baseline_vcpu: paidVcpu });
+      }
+    }
+    for (const { fam, paidVcpu, ...size } of sizes) {
+      const price = (c, r) => (c == null || r == null ? null : round(paidVcpu * c + size.ram * r));
       families[fam].push({
-        instance: `${prefix}-${cfg.type}-${vcpu}`,
-        vcpu,
-        ram: gb,
+        ...size,
         price_per_hour: price(core, ram),
         windows_price_per_hour: null, // Windows is licensed per core on GCP, see software
         reserved_1yr_per_hour: price(c1, r1),
@@ -646,8 +695,9 @@ async function fetchGcp(apiKey) {
       });
     }
   }
+  if (!families.burstable.length) delete families.burstable; // keep the previous ones
 
-  // Windows Server licence per core-hour (global SKU).
+  // Windows Server licence per visible vCPU and hour (global SKU).
   const winSku = skus.find((x) => /Licensing Fee for Windows Server 20\d\d Datacenter Edition \(CPU cost\)/i.test(x.description));
   const winPerCore = winSku ? unitPrice(winSku) : null;
   if (winPerCore) {
@@ -659,8 +709,16 @@ async function fetchGcp(apiKey) {
   // Filestore has its own billing service; look it up by name. Prices are per GiB-hour.
   const perGiBMonth = (hourly) => (hourly == null ? null : round(hourly * 730));
   let filestore = null;
+  let kubernetes = null;
   try {
     const services = await getJson(`https://cloudbilling.googleapis.com/v1/services?key=${apiKey}&pageSize=5000`);
+    const gke = services.services?.find((s) => /^Kubernetes Engine$/i.test(s.displayName));
+    if (gke) {
+      const gkeSkus = (await getJson(`https://cloudbilling.googleapis.com/v1/${gke.name}/skus?key=${apiKey}&currencyCode=USD&pageSize=5000`)).skus || [];
+      const cluster = gkeSkus.find((x) => /^Regional Kubernetes Clusters$/i.test(x.description));
+      if (cluster) kubernetes = unitPrice(cluster);
+      else log(`  GCP: no cluster fee among: ${gkeSkus.map((x) => x.description).filter((d) => /cluster/i.test(d)).slice(0, 30).join('; ')}`);
+    }
     const fs = services.services?.find((s) => /^Cloud Filestore$/i.test(s.displayName));
     if (fs) {
       const fsSkus = (await getJson(`https://cloudbilling.googleapis.com/v1/${fs.name}/skus?key=${apiKey}&currencyCode=USD&pageSize=5000`)).skus || [];
@@ -673,12 +731,13 @@ async function fetchGcp(apiKey) {
     }
     if (filestore == null) log('  GCP: no Filestore Basic HDD price found, keeping previous value');
   } catch (e) {
-    log(`  GCP: Filestore lookup failed (${e.message}), keeping previous value`);
+    log(`  GCP: Filestore or Kubernetes lookup failed (${e.message}), keeping previous value`);
   }
   const snap = find(/^Storage PD Snapshot in /i) ?? find(/^Regional Storage PD Snapshot in /i);
   const snapArchive = find(/^Storage PD Archive Snapshot in /i) ?? find(/Archive Snapshot/i);
   return {
     families,
+    kubernetes,
     databases: await databasesOrPrevious('GCP', () => fetchGcpDatabases(apiKey, unitPrice)),
     storage: {
       block_standard: { type: 'balanced_pd', price_per_gb_month: pd(/^Balanced PD Capacity in/i) },
@@ -803,7 +862,7 @@ async function main() {
     generated_at: now,
     currency: 'USD',
     notes:
-      'Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. databases: managed databases on one server without a standby, SQL Server with the licence included; vcpu is the size of the server, not the number of licences. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). network, managed_services and fields marked manual are maintained by hand.',
+      'Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. databases: managed databases on one server without a standby, SQL Server with the licence included; vcpu is the size of the server, not the number of licences. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). compute.burstable: small machines that only run at full speed for short periods; baseline_vcpu is what they can use round the clock. network, managed_database_hour and fields marked manual are maintained by hand.',
     regions: prev.regions ?? { primary: 'northern-europe' },
   };
 
@@ -821,11 +880,11 @@ async function main() {
         name: label,
         region: extra.region,
         region_name: extra.regionName,
-        compute: data.families,
+        compute: { ...data.families, burstable: data.families.burstable?.length ? data.families.burstable : p.compute?.burstable },
         storage: mergeStorage(p.storage, data.storage),
         databases: mergeDatabases(p.databases, data.databases),
         network: p.network ?? null,
-        managed_services: p.managed_services ?? null,
+        managed_services: { ...p.managed_services, ...(data.kubernetes && { kubernetes_cluster_hour: data.kubernetes }) },
         software: {
           ...(p.software || {}),
           ...(windowsUpliftPercent(data.families) != null

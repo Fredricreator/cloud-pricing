@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-22T08:24:07.818Z",
+  "generated_at": "2026-12-22T08:47:42.656Z",
   "currency": "USD",
-  "notes": "Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. databases: managed databases on one server without a standby, SQL Server with the licence included; vcpu is the size of the server, not the number of licences. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). network, managed_services and fields marked manual are maintained by hand.",
+  "notes": "Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. databases: managed databases on one server without a standby, SQL Server with the licence included; vcpu is the size of the server, not the number of licences. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). compute.burstable: small machines that only run at full speed for short periods; baseline_vcpu is what they can use round the clock. network, managed_database_hour and fields marked manual are maintained by hand.",
   "regions": {
     "primary": "northern-europe"
   },
@@ -350,6 +350,63 @@
           "reserved_1yr_per_hour": 0.96074,
           "reserved_3yr_per_hour": 0.65863,
           "price_per_hour": 1.45236,
+          "spot_per_hour": null
+        }
+      ],
+      "burstable": [
+        {
+          "instance": "t3.micro",
+          "vcpu": 2,
+          "ram": 1,
+          "windows_price_per_hour": 0.02,
+          "reserved_1yr_per_hour": 0.0068,
+          "reserved_3yr_per_hour": 0.0047,
+          "price_per_hour": 0.0108,
+          "baseline_vcpu": 0.2,
+          "spot_per_hour": null
+        },
+        {
+          "instance": "t3.small",
+          "vcpu": 2,
+          "ram": 2,
+          "windows_price_per_hour": 0.04,
+          "reserved_1yr_per_hour": 0.0136,
+          "reserved_3yr_per_hour": 0.0093,
+          "price_per_hour": 0.0216,
+          "baseline_vcpu": 0.4,
+          "spot_per_hour": null
+        },
+        {
+          "instance": "t3.medium",
+          "vcpu": 2,
+          "ram": 4,
+          "windows_price_per_hour": 0.0616,
+          "reserved_1yr_per_hour": 0.0272,
+          "reserved_3yr_per_hour": 0.0187,
+          "price_per_hour": 0.0432,
+          "baseline_vcpu": 0.4,
+          "spot_per_hour": null
+        },
+        {
+          "instance": "t3.large",
+          "vcpu": 2,
+          "ram": 8,
+          "reserved_1yr_per_hour": 0.0544,
+          "reserved_3yr_per_hour": 0.0373,
+          "price_per_hour": 0.0864,
+          "windows_price_per_hour": 0.114,
+          "baseline_vcpu": 0.6,
+          "spot_per_hour": null
+        },
+        {
+          "instance": "t3.xlarge",
+          "vcpu": 4,
+          "ram": 16,
+          "reserved_1yr_per_hour": 0.1089,
+          "reserved_3yr_per_hour": 0.0746,
+          "price_per_hour": 0.1728,
+          "windows_price_per_hour": 0.2464,
+          "baseline_vcpu": 1.6,
           "spot_per_hour": null
         }
       ]
@@ -932,6 +989,63 @@
           "reserved_1yr_per_hour": 0.811872,
           "reserved_3yr_per_hour": 0.522869,
           "spot_per_hour": 0.254285
+        }
+      ],
+      "burstable": [
+        {
+          "instance": "B2ats v2",
+          "vcpu": 2,
+          "ram": 1,
+          "baseline_vcpu": 0.4,
+          "price_per_hour": 0.00972,
+          "windows_price_per_hour": 0.0189,
+          "reserved_1yr_per_hour": 0.005708,
+          "reserved_3yr_per_hour": 0.003691,
+          "spot_per_hour": 0.008748
+        },
+        {
+          "instance": "B2als v2",
+          "vcpu": 2,
+          "ram": 4,
+          "baseline_vcpu": 0.6,
+          "price_per_hour": 0.0389,
+          "windows_price_per_hour": 0.0481,
+          "reserved_1yr_per_hour": 0.022945,
+          "reserved_3yr_per_hour": 0.014764,
+          "spot_per_hour": 0.03501
+        },
+        {
+          "instance": "B2as v2",
+          "vcpu": 2,
+          "ram": 8,
+          "baseline_vcpu": 0.8,
+          "price_per_hour": 0.0778,
+          "windows_price_per_hour": 0.087,
+          "reserved_1yr_per_hour": 0.04589,
+          "reserved_3yr_per_hour": 0.029566,
+          "spot_per_hour": 0.07002
+        },
+        {
+          "instance": "B4als v2",
+          "vcpu": 4,
+          "ram": 8,
+          "baseline_vcpu": 1.2,
+          "price_per_hour": 0.138,
+          "windows_price_per_hour": 0.156,
+          "reserved_1yr_per_hour": 0.081279,
+          "reserved_3yr_per_hour": 0.052359,
+          "spot_per_hour": 0.1242
+        },
+        {
+          "instance": "B4as v2",
+          "vcpu": 4,
+          "ram": 16,
+          "baseline_vcpu": 1.6,
+          "price_per_hour": 0.156,
+          "windows_price_per_hour": 0.174,
+          "reserved_1yr_per_hour": 0.091781,
+          "reserved_3yr_per_hour": 0.059094,
+          "spot_per_hour": 0.1404
         }
       ]
     },
@@ -2496,30 +2610,30 @@
     "aws": {
       "compute": "automated",
       "storage": "automated",
-      "updated_at": "2026-12-22T08:24:07.818Z",
+      "updated_at": "2026-12-22T08:47:42.656Z",
       "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/using-the-aws-price-list-bulk-api.html"
     },
     "azure": {
       "compute": "automated",
       "storage": "automated",
-      "updated_at": "2026-12-22T08:24:07.818Z",
+      "updated_at": "2026-12-22T08:47:42.656Z",
       "url": "https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices"
     },
     "gcp": {
-      "compute": "automated",
+      "compute": "manual",
       "storage": "automated",
       "updated_at": "2026-12-22T08:24:07.818Z",
       "url": "https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list"
     },
     "scaleway": {
       "compute": "automated",
-      "updated_at": "2026-12-22T08:24:07.818Z",
+      "updated_at": "2026-12-22T08:47:42.656Z",
       "url": "https://www.scaleway.com/en/pricing/",
       "original_currency": "EUR"
     },
     "ovhcloud": {
       "compute": "automated",
-      "updated_at": "2026-12-22T08:24:07.818Z",
+      "updated_at": "2026-12-22T08:47:42.656Z",
       "url": "https://www.ovhcloud.com/en-ie/public-cloud/prices/",
       "original_currency": "EUR"
     }

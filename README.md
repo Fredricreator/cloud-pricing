@@ -26,7 +26,7 @@ Utan nyckel behåller Google Cloud sina tidigare, handinlagda värden och Hetzne
 Nycklarna läggs in under *Settings → Secrets and variables → Actions* i det här repot.
 
 Det som inte hämtas automatiskt behålls från förra versionen av filen och underhålls
-för hand: `network` (trafik, lastbalanserare, CDN) och `managed_services`.
+för hand: `network` (trafik, lastbalanserare, CDN) och `managed_services.managed_database_hour`.
 
 ## Köra lokalt
 
@@ -48,6 +48,10 @@ Alla priser är i USD utan moms. Varje leverantör (`aws`, `azure`, `gcp`, och u
   `spot_per_hour`. Fält som saknas är `null`.
 - `storage.<nyckel>`: `{ type, price_per_gb_month }`. Nycklarna skiljer sig mellan
   leverantörerna, se appens `getStoragePricePerGB()`.
+- `compute.burstable`: små maskiner som bara går på full fart korta stunder (AWS T3, Azure Basv2, Google E2 med delad
+  processor). `baseline_vcpu` är hur många vCPU de klarar dygnet runt. Välj dem bara när lasten ryms där. Andelarna är
+  inlagda för hand i `BURSTABLE` i skriptet, från leverantörernas dokumentation 2026-12-22.
+- `managed_services.kubernetes_cluster_hour`: avgiften per kluster och timme (EKS, AKS Standard, GKE). Hämtas automatiskt.
 - `databases.postgresql` och `databases.sqlserver_standard`: `{ service, instances, storage_per_gb_month }`.
   `instances` har samma fält som `compute`, men utan Windows- och spotpris. Se nedan.
 - `network`, `managed_services`, `software.windows_license_uplift_percent`.

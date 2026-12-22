@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-22T08:19:33.985Z",
+  "generated_at": "2026-12-22T08:21:36.005Z",
   "currency": "USD",
   "notes": "Prices in USD per hour (compute) or per GB-month (storage), excluding VAT. databases: managed databases on one server without a standby, SQL Server with the licence included; vcpu is the size of the server, not the number of licences. Reserved prices are the effective hourly cost of a 1- or 3-year commitment with no upfront payment (AWS: standard RI; Azure: reservation; GCP: committed use). network, managed_services and fields marked manual are maintained by hand.",
   "regions": {
@@ -2496,30 +2496,31 @@
     "aws": {
       "compute": "automated",
       "storage": "automated",
-      "updated_at": "2026-12-22T08:19:33.985Z",
+      "updated_at": "2026-12-22T08:21:36.005Z",
       "url": "https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/using-the-aws-price-list-bulk-api.html"
     },
     "azure": {
-      "compute": "automated",
+      "compute": "previous",
       "storage": "automated",
       "updated_at": "2026-12-22T08:19:33.985Z",
-      "url": "https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices"
+      "url": "https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices",
+      "error": "https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20'Virtual%20Machines'%20and%20armRegionName%20eq%20'swedencentral'%20and%20armSkuName%20eq%20'Standard_D8s_v5' -> HTTP 429"
     },
     "gcp": {
-      "compute": "manual",
+      "compute": "automated",
       "storage": "automated",
-      "updated_at": "2026-12-21T12:26:52.804Z",
+      "updated_at": "2026-12-22T08:21:36.005Z",
       "url": "https://cloud.google.com/billing/docs/reference/rest/v1/services.skus/list"
     },
     "scaleway": {
       "compute": "automated",
-      "updated_at": "2026-12-22T08:19:33.985Z",
+      "updated_at": "2026-12-22T08:21:36.005Z",
       "url": "https://www.scaleway.com/en/pricing/",
       "original_currency": "EUR"
     },
     "ovhcloud": {
       "compute": "automated",
-      "updated_at": "2026-12-22T08:19:33.985Z",
+      "updated_at": "2026-12-22T08:21:36.005Z",
       "url": "https://www.ovhcloud.com/en-ie/public-cloud/prices/",
       "original_currency": "EUR"
     }

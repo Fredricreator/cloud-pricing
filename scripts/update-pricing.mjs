@@ -557,7 +557,7 @@ export function gcpDatabases({ vcpu, ram, storagePerMonth }) {
   const { sizes, ramPerVcpu, commitment, sqlServerLicence } = DATABASES.gcp;
   const list = (withLicence) => ramPerVcpu.flatMap((ratio) => sizes.map((n) => {
     const price = n * vcpu + n * ratio * ram;
-    return databaseInstance(`${n} vCPU, ${n * ratio} GB`, n, n * ratio, price, price * (1 - commitment.oneYear), price * (1 - commitment.threeYears),
+    return databaseInstance(`db-custom-${n}-${n * ratio * 1024}`, n, n * ratio, price, price * (1 - commitment.oneYear), price * (1 - commitment.threeYears),
       withLicence ? Math.max(SQL_MIN_LICENSED_VCPU, n) * sqlServerLicence : 0);
   }));
   return {

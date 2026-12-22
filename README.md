@@ -63,7 +63,8 @@ har något avtalspris i listan. I SQL Server-priset ingår licensen, som aldrig 
 - **Azure:** PostgreSQL Flexible Server (Ddsv5, Edsv5), Azure SQL Database och SQL Managed Instance.
   Minne per vCore (5,1, 7 och 13,6 GB) kommer från Microsofts dokumentation.
 - **Google Cloud:** Cloud SQL Enterprise edition, 4 eller 6,5 GB minne per vCPU. Rabatten med avtal är 25 %
-  (1 år) och 52 % (3 år). Värdena lades först in från prissidan 2026-12-22 och uppdateras via API:et.
+  (1 år) och 52 % (3 år). Licensen för SQL Server (0,13 USD per vCPU och timme) finns inte
+  i API:et. Den är inlagd för hand i skriptet från prissidan, läst 2026-12-22. Kontrollera den två gånger per år.
 - Minst 4 vCPU licensieras för SQL Server hos AWS och Google.
 
 Överst finns `generated_at`, `exchange_rates` (1 USD i andra valutor, från ECB) och

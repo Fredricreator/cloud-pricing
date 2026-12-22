@@ -137,6 +137,9 @@ const DATABASES = {
     // Committed use discounts, the same in every region. They do not apply to licences.
     // https://docs.cloud.google.com/sql/docs/postgres/cud
     commitment: { oneYear: 0.25, threeYears: 0.52 },
+    // Maintained by hand: the API lists no licence for Cloud SQL.
+    // https://cloud.google.com/sql/pricing, SQL Server Standard per vCPU-hour, read 2026-12-22
+    sqlServerLicence: 0.13,
   },
 };
 
@@ -549,17 +552,17 @@ async function fetchAzure() {
 
 // ── Google Cloud (needs GCP_API_KEY) ────────────────────────────────────────
 
-/** Database sizes from Cloud SQL's prices per vCPU-hour, GiB-hour and licensed core-hour */
-export function gcpDatabases({ vcpu, ram, licence, storagePerMonth }) {
-  const { sizes, ramPerVcpu, commitment } = DATABASES.gcp;
+/** Database sizes from Cloud SQL's prices per vCPU-hour and GiB-hour */
+export function gcpDatabases({ vcpu, ram, storagePerMonth }) {
+  const { sizes, ramPerVcpu, commitment, sqlServerLicence } = DATABASES.gcp;
   const list = (withLicence) => ramPerVcpu.flatMap((ratio) => sizes.map((n) => {
     const price = n * vcpu + n * ratio * ram;
     return databaseInstance(`${n} vCPU, ${n * ratio} GB`, n, n * ratio, price, price * (1 - commitment.oneYear), price * (1 - commitment.threeYears),
-      withLicence ? Math.max(SQL_MIN_LICENSED_VCPU, n) * licence : 0);
+      withLicence ? Math.max(SQL_MIN_LICENSED_VCPU, n) * sqlServerLicence : 0);
   }));
   return {
     postgresql: { service: 'Cloud SQL for PostgreSQL', instances: list(false), storage_per_gb_month: storagePerMonth },
-    sqlserver_standard: { service: 'Cloud SQL for SQL Server Standard', instances: licence ? list(true) : [], storage_per_gb_month: storagePerMonth },
+    sqlserver_standard: { service: 'Cloud SQL for SQL Server Standard', instances: list(true), storage_per_gb_month: storagePerMonth },
   };
 }
 
@@ -575,23 +578,15 @@ async function fetchGcpDatabases(apiKey, unitPrice) {
     skus.push(...(page.skus || []));
     token = page.nextPageToken;
   } while (token);
-  const inRegion = skus.filter((s) => s.serviceRegions?.includes(GCP.region));
-  const find = (list, re) => list.find((s) => re.test(s.description));
-  const cpu = find(inRegion, /^Cloud SQL for PostgreSQL: Zonal - vCPU in/i);
-  const ram = find(inRegion, /^Cloud SQL for PostgreSQL: Zonal - RAM in/i);
-  const disk = find(inRegion, /^Cloud SQL for PostgreSQL: Zonal - Standard storage in/i);
-  const licence = skus.find((s) => /SQL Server/i.test(s.description) && /Standard/i.test(s.description) && /licen[cs]/i.test(s.description));
+  const find = (re) => skus.find((s) => s.serviceRegions?.includes(GCP.region) && re.test(s.description));
+  const cpu = find(/^Cloud SQL for PostgreSQL: Zonal - vCPU in/i);
+  const ram = find(/^Cloud SQL for PostgreSQL: Zonal - RAM in/i);
+  const disk = find(/^Cloud SQL for PostgreSQL: Zonal - Standard storage in/i);
   if (!cpu || !ram || !disk) throw new Error('no price for vCPU, RAM or storage');
-  if (!licence) {
-    log('  GCP: no licence price for SQL Server Standard among:');
-    for (const x of skus.filter((x) => /SQL Server|licen[cs]/i.test(x.description) && !/Enterprise Plus|Extended|Trial| in (?!Finland)/i.test(x.description))) log(`    ${x.description}`);
-  }
-  for (const x of [cpu, ram, disk, licence].filter(Boolean)) log(`  GCP: ${x.description} = ${unitPrice(x)} per ${x.pricingInfo?.[0]?.pricingExpression?.usageUnit}`);
   const diskPrice = unitPrice(disk);
   return gcpDatabases({
     vcpu: unitPrice(cpu),
     ram: unitPrice(ram),
-    licence: licence && unitPrice(licence),
     storagePerMonth: /h$/i.test(disk.pricingInfo[0].pricingExpression.usageUnit) ? round(diskPrice * 730) : diskPrice,
   });
 }

@@ -146,7 +146,13 @@ const log = (...a) => console.log(...a);
 const round = (n, d = 6) => (n == null || Number.isNaN(n) ? null : Math.round(n * 10 ** d) / 10 ** d);
 
 async function getJson(url, init) {
-  const res = await fetch(url, init);
+  let res = await fetch(url, init);
+  // Azure's price API limits how fast it can be called
+  for (let wait = 5; res.status === 429 && wait <= 40; wait *= 2) {
+    log(`  HTTP 429, trying again in ${wait} s`);
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    res = await fetch(url, init);
+  }
   if (!res.ok) throw new Error(`${url} -> HTTP ${res.status}`);
   return res.json();
 }
@@ -575,16 +581,17 @@ async function fetchGcpDatabases(apiKey, unitPrice) {
   const ram = find(inRegion, /^Cloud SQL for PostgreSQL: Zonal - RAM in/i);
   const disk = find(inRegion, /^Cloud SQL for PostgreSQL: Zonal - Standard storage in/i);
   const licence = skus.find((s) => /SQL Server/i.test(s.description) && /Standard/i.test(s.description) && /licen[cs]/i.test(s.description));
-  if (!cpu || !ram || !disk || !licence) {
-    for (const s of [...inRegion, ...skus.filter((x) => /licen[cs]/i.test(x.description))].filter((x) => /PostgreSQL|licen[cs]/i.test(x.description)).slice(0, 80)) log(`    ${s.description}`);
-    throw new Error(`missing ${Object.entries({ cpu, ram, disk, licence }).filter(([, v]) => !v).map(([k]) => k).join(', ')}`);
+  if (!cpu || !ram || !disk) throw new Error('no price for vCPU, RAM or storage');
+  if (!licence) {
+    log('  GCP: no licence price for SQL Server Standard among:');
+    for (const x of skus.filter((x) => /SQL Server|licen[cs]/i.test(x.description) && !/Enterprise Plus|Extended|Trial| in (?!Finland)/i.test(x.description))) log(`    ${x.description}`);
   }
-  for (const s of [cpu, ram, disk, licence]) log(`  GCP: ${s.description} = ${unitPrice(s)} per ${s.pricingInfo?.[0]?.pricingExpression?.usageUnit}`);
+  for (const x of [cpu, ram, disk, licence].filter(Boolean)) log(`  GCP: ${x.description} = ${unitPrice(x)} per ${x.pricingInfo?.[0]?.pricingExpression?.usageUnit}`);
   const diskPrice = unitPrice(disk);
   return gcpDatabases({
     vcpu: unitPrice(cpu),
     ram: unitPrice(ram),
-    licence: unitPrice(licence),
+    licence: licence && unitPrice(licence),
     storagePerMonth: /h$/i.test(disk.pricingInfo[0].pricingExpression.usageUnit) ? round(diskPrice * 730) : diskPrice,
   });
 }
